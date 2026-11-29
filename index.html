@@ -1048,6 +1048,10 @@
     });
     return Promise.all(promises).then(function(){
       reloadStateFromLocalStorage();
+      if(typeof purgeStaleSeedRows === 'function' && purgeStaleSeedRows()){
+        save('batters');
+        save('pitchers');
+      }
       renderEverything();
       hideSyncBanner();
     }).catch(function(){
@@ -1267,6 +1271,27 @@
 
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
+  // ---------- DATA INTEGRITY: purge stale placeholder rows ----------
+  // Early development used sample/demo rows dated 2026-07-16 and 2026-07-30 as
+  // placeholders. The league's real games for that period were actually played
+  // on 2026-07-17 and 2026-07-31, so those placeholder rows were never matched
+  // (and never overwritten) when real per-date records were pasted in, and have
+  // been silently double-counting into every aggregate stat ever since. These
+  // two dates are not real game dates anywhere in this app, so it's safe to
+  // always strip any row carrying them.
+  var STALE_SEED_DATES = ['2026-07-16', '2026-07-30'];
+  function purgeStaleSeedRows(){
+    var removed = false;
+    ['batters','pitchers'].forEach(function(tab){
+      var before = state[tab].length;
+      state[tab] = state[tab].filter(function(r){
+        return STALE_SEED_DATES.indexOf(r.date) === -1;
+      });
+      if(state[tab].length !== before) removed = true;
+    });
+    return removed;
+  }
+
   var state = {
     batters: load('batters'),
     pitchers: load('pitchers'),
@@ -1282,6 +1307,11 @@
   function save(tab){
     localStorage.setItem(STORE_KEYS[tab], JSON.stringify(state[tab]));
     remotePut(STORE_KEYS[tab], state[tab]);
+  }
+
+  if(purgeStaleSeedRows()){
+    save('batters');
+    save('pitchers');
   }
 
   // ---------- TABS ----------
