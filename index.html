@@ -3887,11 +3887,11 @@
     if(phase === 'nominate'){
       var myPrev = electionUI.me && election.nom[electionUI.me];
       h += '<div class="elec-card"><h3>후보 추천</h3>' +
-        '<p class="elec-help">회원 한 명당 한 명을 추천해 주세요. 가장 많이 추천받은 2명이 후보가 됩니다. (다시 제출하면 내 추천이 변경됩니다)</p>' +
+        '<p class="elec-help">회원 한 명당 한 명을 추천해 주세요. 가장 많이 추천받은 2명이 후보가 됩니다. 추천한 후보는 관리자만 볼 수 있습니다. (다시 제출하면 내 추천이 변경됩니다)</p>' +
         personPickerHtml('el-me', '내 이름', electionUI.me, members) +
         personPickerHtml('el-pick', '추천할 회원', electionUI.pick, members) +
         '<button type="button" class="btn btn-gold" id="el-nominate">추천하기</button>' +
-        (myPrev ? '<div class="elec-ok">✔ ' + escapeHtml(electionUI.me) + '님은 이미 추천을 제출했습니다 (내 추천: ' + escapeHtml(myPrev) + ')</div>' : '') +
+        (myPrev ? '<div class="elec-ok">✔ ' + escapeHtml(electionUI.me) + '님의 추천이 제출되었습니다.' + (isAdmin ? ' (추천: ' + escapeHtml(myPrev) + ')' : ' 추천한 후보는 관리자만 볼 수 있습니다.') + '</div>' : '') +
         '<div class="elec-count">현재 <b>' + nomCount + '</b>명이 추천에 참여했습니다.</div></div>';
 
       if(isAdmin){
@@ -3906,6 +3906,7 @@
           (tally.length ? '<table class="elec-table"><thead><tr><th>순위</th><th>추천받은 회원</th><th class="num">추천 수</th></tr></thead><tbody>' +
             tally.map(function(t, i){ return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(t.name) + '</td><td class="num">' + t.count + '</td></tr>'; }).join('') +
             '</tbody></table>' : '<div class="elec-help">아직 추천이 없습니다.</div>') +
+          (tally.length ? '<div class="elec-help">추천 내역 (추천한 회원 → 추천받은 회원): ' + Object.keys(election.nom).sort(function(a, b){ return a.localeCompare(b, 'ko'); }).map(function(v){ return escapeHtml(v) + ' → ' + escapeHtml(election.nom[v]); }).join(' · ') + '</div>' : '') +
           '<div class="elec-help">동점이 있으면 아래에서 후보 2명을 직접 골라 주세요.</div>' +
           '<div class="elec-row"><select id="el-c1" class="elec-sel">' + opts(c1) + '</select><span>vs</span><select id="el-c2" class="elec-sel">' + opts(c2) + '</select></div>' +
           '<button type="button" class="btn btn-gold" id="el-start-vote">후보 확정하고 투표 시작</button></div>';
