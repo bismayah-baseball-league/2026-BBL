@@ -236,11 +236,10 @@
   .calendar-detail .cd-stats{font-size:12.5px; color:var(--ink-soft); margin-bottom:12px;}
   .calendar-detail .cd-actions{display:flex; gap:8px;}
 
-  .schedule-layout{display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap;}
-  .schedule-main{flex:1 1 420px; min-width:0;}
-  .schedule-side{width:320px; flex-shrink:0;}
+  .schedule-layout{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:20px; align-items:start;}
+  .home-col{min-width:0;}
+  .schedule-main, .schedule-side{width:auto; flex:none;}
   .league-leaders-card{
-    flex:1 1 240px; min-width:200px;
     border:1px solid var(--line); border-radius:12px; background:var(--bg-panel);
     padding:18px;
   }
@@ -273,7 +272,7 @@
   .lt-team-sm{font-weight:400; color:var(--ink-soft); font-size:10.5px;}
   .lt-value-sm{color:var(--ink-soft); font-size:12px; flex-shrink:0;}
   @media (max-width:900px){
-    .schedule-side{width:100%;}
+    .schedule-layout{grid-template-columns:1fr;}
   }
 
   .club-info-card{
@@ -822,9 +821,9 @@
 
   <!-- SCHEDULE -->
   <section class="panel active" id="panel-schedule">
-    <div class="season-banner page-banner"><div class="sb-chars" data-tile="schedule"></div></div>
     <div class="schedule-layout">
-      <div class="schedule-main">
+      <div class="home-col schedule-main">
+        <div class="card-tile" data-tile="schedule"></div>
         <div class="calendar-card">
           <div class="calendar-head">
             <button type="button" class="icon-btn" id="cal-prev" title="이전 달">‹</button>
@@ -838,16 +837,15 @@
         </div>
         <div class="calendar-detail" id="calendar-detail" style="display:none;"></div>
       </div>
-      <div class="league-leaders-card">
+      <div class="home-col">
         <div class="card-tile" data-tile="leaders"></div>
-        <h3>이번 시즌 각 부문 1위</h3>
-        <div class="league-leaders" id="league-leaders"></div>
-      </div>
-      <div class="schedule-side">
-        <div class="side-title">
-          <div class="card-tile" data-tile="notices"></div>
-          <h3 class="side-title-text">공지사항</h3>
+        <div class="league-leaders-card">
+          <h3>이번 시즌 각 부문 1위</h3>
+          <div class="league-leaders" id="league-leaders"></div>
         </div>
+      </div>
+      <div class="home-col schedule-side">
+        <div class="card-tile" data-tile="notices"></div>
         <div class="club-info-card">
           <div class="club-info-header">
             <h3>👔 운영진 및 회비 안내</h3>
@@ -1045,7 +1043,7 @@
 
 </main>
 
-<footer><div class="char-slot footer-chars" data-char="batter,pitcher,catcher" data-jersey="orange,gray,orange"></div>BBL 리그 기록실 · 모든 기록은 이 브라우저에 저장됩니다</footer>
+<footer>BBL 리그 기록실 · 모든 기록은 이 브라우저에 저장됩니다</footer>
 
 <!-- MODAL -->
 <div class="modal-overlay" id="modal-overlay">
