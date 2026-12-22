@@ -482,7 +482,6 @@
   .season-table th[data-sort]{cursor:pointer;}
   .static-table thead th{cursor:default;}
   .static-table thead th:hover{color:var(--gold-deep);}
-  .season-games{max-height:none; overflow:visible;}
 
   /* ---------- TABLE ---------- */
   .table-wrap{
@@ -3430,13 +3429,16 @@
   var SEASONS = [
     { id:'2025H1', label:'2025 상반기', title:'2025 시즌 상반기', teamGames:8,
       standings:[ {name:'C', g:8, w:5, d:1, l:2}, {name:'A', g:8, w:3, d:0, l:5}, {name:'B', g:8, w:3, d:1, l:4} ],
+      managers:{'A':'장선부','B':'김진형','C':'정병욱'},
       games:[], batters:SEASON_DATA.h1_2025, pitchers:null, hasRbi:false,
       notes:[SEASON_NOTE_OPS] },
     { id:'2025H2', label:'2025 하반기', title:'2025 시즌 하반기', teamGames:14,
       standings:[ {name:'비글스', g:14, w:9, d:0, l:5}, {name:'야스', g:14, w:5, d:0, l:9} ],
+      managers:{'비글스':'장선부','야스':'민상규'},
       games:[], batters:SEASON_DATA.h2_2025, pitchers:SEASON_DATA.p_h2_2025, hasRbi:true,
       notes:SEASON_NOTE_HIT.concat(['사구로 인한 타자의 타점은 타점으로 기록되고, 주자의 득점도 기록됩니다.', SEASON_NOTE_OPS]) },
     { id:'2026H1', label:'2026 상반기', title:'2026 시즌 상반기 (FW 시즌)', teamGames:11,
+      managers:{'포닉스':'구희문','램스':'양우용'},
       teamA:'포닉스', teamB:'램스', teamAEn:'Phoenix', teamBEn:'Desert Rams',
       games:[
         {date:'2026-01-09', sa:8,  sb:7},  {date:'2026-01-16', sa:7,  sb:5},  {date:'2026-01-23', sa:12, sb:1},
@@ -3448,6 +3450,7 @@
       pitcherNote:'안창훈 外 2인 (상세 기록 없음)',
       notes:SEASON_NOTE_HIT.concat([SEASON_NOTE_OPS]) },
     { id:'2026H2', label:'2026 하반기', title:'2026 시즌 하반기 (진행 중)', live:true,
+      managers:{'은하철도999':'구희문','꾸러기 수비대':'김수환'},
       snapshot:[ {name:'꾸러기 수비대', g:12, w:5, d:0, l:7}, {name:'은하철도999', g:9, w:7, d:0, l:2} ],
       hasRbi:false,
       notes:['진행 중인 시즌이라 팀 순위·경기 결과·타자·투수 기록은 사이트에 등록된 최신 기록을 그대로 보여줍니다.', SEASON_NOTE_OPS] }
@@ -3477,7 +3480,7 @@
       });
       rows = [a, b];
     }
-    rows.forEach(function(r){ r.pct = r.g > 0 ? r.w / r.g : 0; });
+    rows.forEach(function(r){ r.pct = r.g > 0 ? r.w / r.g : 0; r.manager = (s.managers && s.managers[r.name]) || ''; });
     return rows.map(function(r, i){ return { r:r, i:i }; }).sort(function(x, y){
       if(y.r.pct !== x.r.pct) return y.r.pct - x.r.pct;
       if(y.r.w !== x.r.w) return y.r.w - x.r.w;
@@ -3555,29 +3558,6 @@
     return '<div class="table-scroll"><table class="season-table"><thead>' + seasonHead(cols, sort, 'bat') + '</thead><tbody>' + body + '</tbody></table></div>';
   }
 
-  function seasonGamesHtml(s){
-    var list;
-    if(s.live){
-      list = state.gameResults.slice().sort(function(a, b){ return b.date.localeCompare(a.date); }).map(function(r){
-        var ta = teamById(r.teamAId), tb = teamById(r.teamBId);
-        return { date:r.date, a:ta ? ta.name : '팀 미정', b:tb ? tb.name : '팀 미정', sa:r.scoreA, sb:r.scoreB };
-      });
-    } else {
-      list = s.games.map(function(g){
-        return { date:g.date, a:s.teamA + ' (' + s.teamAEn + ')', b:s.teamB + ' (' + s.teamBEn + ')', sa:g.sa, sb:g.sb };
-      });
-    }
-    if(!list.length) return '';
-    return '<div class="season-card"><h3>🏆 경기 결과</h3><div class="game-results-list season-games">' +
-      list.map(function(g){
-        var aWin = g.sa > g.sb, bWin = g.sb > g.sa;
-        return '<div class="gr-item"><span class="gr-date">' + g.date + '</span><div class="gr-match">' +
-          '<span class="gr-team' + (aWin ? ' winner' : '') + '">' + escapeHtml(g.a) + '</span>' +
-          '<span class="gr-score">' + g.sa + ' : ' + g.sb + '</span>' +
-          '<span class="gr-team' + (bWin ? ' winner' : '') + '">' + escapeHtml(g.b) + '</span></div></div>';
-      }).join('') + '</div></div>';
-  }
-
   function renderSeasons(){
     var root = document.getElementById('seasons-root');
     if(!root) return;
@@ -3591,17 +3571,16 @@
     // standings
     var st = seasonStandings(s);
     html += '<div class="season-card"><h3>📊 팀 순위</h3><div class="table-wrap"><div class="table-scroll"><table class="season-table static-table"><thead>' +
-      '<tr><th class="num">순위</th><th>팀</th><th class="num">경기수</th><th class="num">승</th><th class="num">무</th><th class="num">패</th><th class="num">승률</th></tr></thead><tbody>' +
+      '<tr><th class="num">순위</th><th>팀</th><th>감독</th><th class="num">경기수</th><th class="num">승</th><th class="num">무</th><th class="num">패</th><th class="num">승률</th></tr></thead><tbody>' +
       st.map(function(r, i){
         return '<tr><td class="num"><span class="rank-badge' + (i === 0 ? ' r1' : '') + '">' + (i + 1) + '</span></td>' +
           '<td><span class="name">' + escapeHtml(r.name) + '</span></td>' +
+          '<td>' + escapeHtml(r.manager || '–') + '</td>' +
           '<td class="num">' + r.g + '</td><td class="num">' + r.w + '</td><td class="num">' + r.d + '</td><td class="num">' + r.l + '</td>' +
           '<td class="num">' + avg3(r.pct) + '</td></tr>';
       }).join('') + '</tbody></table></div></div>' +
       (s.live && s._usedSnapshot ? '<div class="season-note">‘경기결과 및 팀순위’ 탭에 팀 승패가 아직 등록되지 않아, 정리된 시트의 수치를 표시하고 있습니다.</div>' : '') +
       '</div>';
-
-    html += seasonGamesHtml(s);
 
     // batters
     var batCols = [{key:'pa', label:'타석'}, {key:'ab', label:'타수'}, {key:'h', label:'안타'}];
