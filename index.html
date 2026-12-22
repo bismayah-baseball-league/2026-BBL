@@ -3814,11 +3814,12 @@
     return attempt();
   }
 
+  var ELECTION_EXCLUDED = ['고메즈', '루벨', '임란', '하니프'];
   function electionMembers(){
     var set = {};
     function add(n){
       n = String(n || '').replace(/\s*\(.*\)\s*$/, '').trim();
-      if(n) set[n] = true;
+      if(n && ELECTION_EXCLUDED.indexOf(n) === -1) set[n] = true;
     }
     aggregateRows('batters').forEach(function(r){ add(r.name); });
     aggregateRows('pitchers').forEach(function(r){ add(r.name); });
@@ -3995,6 +3996,7 @@
         var me = electionUI.me, pick = electionUI.pick;
         if(!me){ alert('먼저 내 이름을 선택해 주세요.'); return; }
         if(!pick){ alert('추천할 회원을 선택해 주세요.'); return; }
+        if(ELECTION_EXCLUDED.indexOf(me) !== -1 || ELECTION_EXCLUDED.indexOf(pick) !== -1){ alert('선택할 수 없는 이름입니다.'); return; }
         if(me === pick && !confirm('자기 자신을 추천하시겠어요?')) return;
         electionAction(function(){ return electionWrite(ELECTION_KEYS.nom, me, pick).then(function(){ alert('추천이 기록되었습니다.'); }); });
         return;
