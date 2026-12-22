@@ -1114,7 +1114,19 @@
       .then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; });
   }
+  // 서버의 최신 기록을 한 번도 정상적으로 불러오지 못했다면(새 주소/새 브라우저/네트워크 오류 등)
+  // 이 브라우저의 (비어 있거나 오래된) 데이터로 서버 기록을 덮어쓰지 않도록 서버 저장을 막습니다.
+  var serverSynced = false;
+  var syncBlockedWarned = false;
   function remotePut(key, valueObj){
+    if(!serverSynced && key.indexOf('kbo_election') !== 0){
+      console.warn('서버 동기화 전이라 저장을 보류했습니다:', key);
+      if(!syncBlockedWarned){
+        syncBlockedWarned = true;
+        alert('서버에서 최신 기록을 아직 불러오지 못해, 서버에는 저장하지 않았습니다.\n새로고침한 뒤 다시 시도해 주세요. (기존 서버 기록은 안전합니다)');
+      }
+      return Promise.resolve(false);
+    }
     return fetch(WORKER_BASE + '/' + key, {
       method:'PUT',
       headers:{ 'Content-Type':'application/json', 'X-Admin-Key': ADMIN_PASSWORD },
@@ -1165,21 +1177,20 @@
 
   function syncFromServer(){
     showSyncBanner('서버와 동기화 중…');
+    var failed = false;
     var promises = SYNC_KEYS.map(function(k){
-      return remoteFetch(k).then(function(val){
+      return remoteGetStrict(k).then(function(val){
         if(val !== null && val !== undefined){
           localStorage.setItem(k, JSON.stringify(val));
         }
-      });
+      }).catch(function(){ failed = true; });
     });
     return Promise.all(promises).then(function(){
+      serverSynced = !failed;
+      if(failed) showSyncBanner('서버에 연결하지 못했습니다. 저장은 새로고침 후 가능합니다.');
       reloadStateFromLocalStorage();
-      if(typeof purgeStaleSeedRows === 'function' && purgeStaleSeedRows()){
-        save('batters');
-        save('pitchers');
-      }
       renderEverything();
-      hideSyncBanner();
+      if(!failed) hideSyncBanner();
     }).catch(function(){
       hideSyncBanner();
     });
@@ -1376,47 +1387,10 @@
       localStorage.setItem(STORE_KEYS.teams, JSON.stringify(seeded));
       return seeded;
     }
-    if(tab === 'batters' && !localStorage.getItem('kbo_batters_seeded')){
-      localStorage.setItem('kbo_batters_seeded', '1');
-      var seededB = DEFAULT_BATTER_LOGS.map(function(t){
-        return { id: uid(), date:t.date, name:t.name, team:t.team, pa:t.pa, ab:t.ab, h:t.h, bb:t.bb, k:t.k };
-      });
-      localStorage.setItem(STORE_KEYS.batters, JSON.stringify(seededB));
-      return seededB;
-    }
-    if(tab === 'pitchers' && !localStorage.getItem('kbo_pitchers_seeded')){
-      localStorage.setItem('kbo_pitchers_seeded', '1');
-      var seededP = DEFAULT_PITCHER_LOGS.map(function(t){
-        return { id: uid(), date:t.date, name:t.name, team:t.team, ip:t.ip, wins:t.wins, losses:t.losses, bb:t.bb, k:t.k };
-      });
-      localStorage.setItem(STORE_KEYS.pitchers, JSON.stringify(seededP));
-      return seededP;
-    }
     return [];
   }
 
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-
-  // ---------- DATA INTEGRITY: purge stale placeholder rows ----------
-  // Early development used sample/demo rows dated 2026-07-16 and 2026-07-30 as
-  // placeholders. The league's real games for that period were actually played
-  // on 2026-07-17 and 2026-07-31, so those placeholder rows were never matched
-  // (and never overwritten) when real per-date records were pasted in, and have
-  // been silently double-counting into every aggregate stat ever since. These
-  // two dates are not real game dates anywhere in this app, so it's safe to
-  // always strip any row carrying them.
-  var STALE_SEED_DATES = ['2026-07-16', '2026-07-30'];
-  function purgeStaleSeedRows(){
-    var removed = false;
-    ['batters','pitchers'].forEach(function(tab){
-      var before = state[tab].length;
-      state[tab] = state[tab].filter(function(r){
-        return STALE_SEED_DATES.indexOf(r.date) === -1;
-      });
-      if(state[tab].length !== before) removed = true;
-    });
-    return removed;
-  }
 
   var state = {
     batters: load('batters'),
@@ -1433,11 +1407,6 @@
   function save(tab){
     localStorage.setItem(STORE_KEYS[tab], JSON.stringify(state[tab]));
     remotePut(STORE_KEYS[tab], state[tab]);
-  }
-
-  if(purgeStaleSeedRows()){
-    save('batters');
-    save('pitchers');
   }
 
   // ---------- TABS ----------
@@ -2859,9 +2828,30 @@
     return row;
   }
 
+  function refreshTabsFromServer(tabs){
+    return Promise.all(tabs.map(function(t){
+      return remoteGetStrict(STORE_KEYS[t]).then(function(v){
+        if(Array.isArray(v)){ state[t] = v; localStorage.setItem(STORE_KEYS[t], JSON.stringify(v)); }
+      });
+    }));
+  }
+
   document.getElementById('import-run').addEventListener('click', function(){
     if(!ensureAdmin()) return;
     var parsed = parsePastedRecords(importTextarea.value);
+    if(parsed.batterLogs.length === 0 && parsed.pitcherLogs.length === 0){
+      alert('표에서 인식된 기록이 없습니다. 형식을 확인해주세요.');
+      return;
+    }
+    // 오래 열어둔 화면의 낡은 데이터로 덮어쓰지 않도록, 저장 직전에 서버의 최신 기록을 다시 불러옵니다.
+    refreshTabsFromServer(['batters','pitchers']).then(function(){
+      runImport(parsed);
+    }).catch(function(){
+      alert('서버에서 최신 기록을 불러오지 못해 가져오기를 중단했습니다. 잠시 후 다시 시도해 주세요.');
+    });
+  });
+
+  function runImport(parsed){
     var bCount = parsed.batterLogs.length, pCount = parsed.pitcherLogs.length;
 
     if(bCount === 0 && pCount === 0){
@@ -2903,7 +2893,8 @@
     } else {
       alert('타자 기록 ' + bCount + '건, 투수 기록 ' + pCount + '건을 날짜별로 반영했습니다.');
     }
-  });
+
+  }
 
   // ---------- CALENDAR (홈 · 경기 일정) ----------
   function pad2(n){ return n < 10 ? '0' + n : String(n); }
