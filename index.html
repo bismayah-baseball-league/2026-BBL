@@ -459,6 +459,31 @@
   }
   .btn-ghost:hover{border-color:var(--gold);}
 
+
+  /* ---------- SEASON ARCHIVE ---------- */
+  .season-pills{
+    display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px;
+    background:var(--bg-soft); border:1px solid var(--line);
+    border-radius:999px; margin-bottom:18px;
+  }
+  .season-btn{
+    background:none; border:none; border-radius:999px;
+    padding:8px 18px; font-size:14px; font-weight:700; color:var(--ink-soft); cursor:pointer;
+  }
+  .season-btn.active{background:var(--bg-panel); color:var(--gold-deep); box-shadow:0 1px 3px rgba(20,20,30,0.15);}
+  .season-head h2{margin:0 0 18px; font-size:22px;}
+  .season-card{margin-bottom:26px;}
+  .season-card > h3{margin:0 0 10px; font-size:15px; color:var(--gold-deep);}
+  .season-sub{font-size:12.5px; color:var(--ink-soft); margin:0 0 8px;}
+  .season-sub-gap{margin-top:16px;}
+  .season-note{font-size:12.5px; color:var(--ink-soft); line-height:1.8; margin-top:8px;}
+  .season-notes{margin-top:4px;}
+  .table-scroll{overflow-x:auto;}
+  .season-table th[data-sort]{cursor:pointer;}
+  .static-table thead th{cursor:default;}
+  .static-table thead th:hover{color:var(--gold-deep);}
+  .season-games{max-height:none; overflow:visible;}
+
   /* ---------- TABLE ---------- */
   .table-wrap{
     border:1px solid var(--line);
@@ -710,6 +735,7 @@
   <button class="tab-btn" data-tab="teams">경기결과 및 팀순위</button>
   <button class="tab-btn" data-tab="batters">타자 기록</button>
   <button class="tab-btn" data-tab="pitchers">투수 기록</button>
+  <button class="tab-btn" data-tab="seasons">시즌별 기록</button>
   <button class="tab-btn" data-tab="lineups">라인업</button>
   <button type="button" class="admin-lock-btn" id="admin-lock-btn" title="관리자 모드">🔒 관리자</button>
 </nav>
@@ -793,7 +819,8 @@
         </div>
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn btn-ghost" id="open-import">기록 붙여넣기</button>
+        <button class="btn btn-ghost" id="open-import-full">전체 기록 작성</button>
+        <button class="btn btn-ghost" id="open-import-bydate">일자별 기록 추가</button>
         <button class="btn btn-gold" id="add-log-batters">+ 기록 추가</button>
       </div>
     </div>
@@ -804,7 +831,7 @@
       </table>
       <div class="empty-state" id="empty-batters" style="display:none;">
         <div class="display">아직 등록된 기록이 없습니다</div>
-        <div>‘+ 기록 추가’로 첫 기록을 올리거나, ‘기록 붙여넣기’로 표를 한 번에 가져오세요.</div>
+        <div>‘+ 기록 추가’로 첫 기록을 올리거나, ‘전체 기록 작성’ 또는 ‘일자별 기록 추가’로 표를 한 번에 가져오세요.</div>
       </div>
     </div>
     <div id="unqualified-wrap" style="display:none;">
@@ -838,7 +865,8 @@
         </div>
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn btn-ghost" id="open-import-2">기록 붙여넣기</button>
+        <button class="btn btn-ghost" id="open-import-full-2">전체 기록 작성</button>
+        <button class="btn btn-ghost" id="open-import-bydate-2">일자별 기록 추가</button>
         <button class="btn btn-gold" id="add-log-pitchers">+ 기록 추가</button>
       </div>
     </div>
@@ -849,9 +877,14 @@
       </table>
       <div class="empty-state" id="empty-pitchers" style="display:none;">
         <div class="display">아직 등록된 기록이 없습니다</div>
-        <div>‘+ 기록 추가’로 첫 기록을 올리거나, ‘기록 붙여넣기’로 표를 한 번에 가져오세요.</div>
+        <div>‘+ 기록 추가’로 첫 기록을 올리거나, ‘전체 기록 작성’ 또는 ‘일자별 기록 추가’로 표를 한 번에 가져오세요.</div>
       </div>
     </div>
+  </section>
+
+  <!-- SEASONS -->
+  <section class="panel" id="panel-seasons">
+    <div id="seasons-root"></div>
   </section>
 
   <!-- TEAMS -->
@@ -954,12 +987,8 @@
 <!-- IMPORT MODAL -->
 <div class="modal-overlay" id="import-overlay">
   <div class="modal" style="max-width:640px;">
-    <h3>기록 붙여넣기</h3>
-    <p style="font-size:13px; color:var(--ink-soft); margin:-8px 0 16px; line-height:1.6;">
-      스프레드시트에서 복사한 표를 그대로 붙여넣으세요. 타자표(구분·Team·선수·타석·타수·안타·4사구·삼진 반복)와
-      투수표(선수·이닝·승·패·사사구·삼진 반복)를 한 번에 붙여넣으면 날짜별로 기록이 나뉘어 저장되고,
-      전체 탭에는 자동으로 합산된 값이 표시됩니다.
-    </p>
+    <h3 id="import-title">전체 기록 작성</h3>
+    <p id="import-desc" style="font-size:13px; color:var(--ink-soft); margin:-8px 0 16px; line-height:1.6;"></p>
     <div class="field">
       <textarea id="import-textarea" rows="12" placeholder="여기에 표를 붙여넣으세요"
         style="width:100%; background:var(--bg-panel); border:1px solid var(--line); border-radius:6px; color:var(--ink); padding:10px; font-size:12.5px; font-family:monospace; resize:vertical;"></textarea>
@@ -1035,6 +1064,7 @@
     renderGameResults();
     renderLeagueLeaders();
     renderClubInfo();
+    renderSeasons();
   }
 
   function syncFromServer(){
@@ -1330,6 +1360,7 @@
       if(state.activeTab === 'roster' && typeof renderRoster === 'function') renderRoster();
       if(state.activeTab === 'teams' && typeof renderGameResults === 'function') renderGameResults();
       if(state.activeTab === 'lineups' && typeof renderLineups === 'function') renderLineups();
+      if(state.activeTab === 'seasons' && typeof renderSeasons === 'function') renderSeasons();
     });
   });
 
@@ -2604,18 +2635,46 @@
   // ---------- BULK IMPORT ----------
   var importOverlay = document.getElementById('import-overlay');
   var importTextarea = document.getElementById('import-textarea');
+  var importTitle = document.getElementById('import-title');
+  var importDesc = document.getElementById('import-desc');
+  var importRunBtn = document.getElementById('import-run');
+  var importMode = 'full'; // 'full' | 'bydate'
 
-  function openImport(){
+  var IMPORT_MODE_TEXT = {
+    full: {
+      title: '전체 기록 작성',
+      desc: '스프레드시트에서 복사한 전체 표를 그대로 붙여넣으세요. 타자표와 투수표를 한 번에 붙여넣으면 날짜별로 기록이 나뉘어 저장됩니다. ' +
+            '가져오기를 누르면 기존에 저장되어 있던 기록은 모두 삭제되고, 지금 붙여넣은 내용으로 전체가 새로 작성됩니다.',
+      btn: '전체 작성하기'
+    },
+    bydate: {
+      title: '일자별 기록 추가',
+      desc: '특정 날짜(경기)의 기록만 붙여넣으세요. 기존에 저장된 다른 날짜의 기록은 지워지지 않고 그대로 유지됩니다. ' +
+            '붙여넣은 표에 이미 저장되어 있는 날짜와 같은 날짜가 있으면 그 날짜의 기록만 새 내용으로 덮어쓰고, 다른 날짜는 새 기록으로 추가됩니다.',
+      btn: '추가하기'
+    }
+  };
+
+  function openImport(mode){
+    importMode = mode === 'bydate' ? 'bydate' : 'full';
+    var t = IMPORT_MODE_TEXT[importMode];
+    importTitle.textContent = t.title;
+    importDesc.textContent = t.desc;
+    importRunBtn.textContent = t.btn;
     importTextarea.value = '';
     importOverlay.classList.add('open');
     importTextarea.focus();
   }
   function closeImport(){ importOverlay.classList.remove('open'); }
 
-  var openImportBtn1 = document.getElementById('open-import');
-  var openImportBtn2 = document.getElementById('open-import-2');
-  if(openImportBtn1) openImportBtn1.addEventListener('click', openImport);
-  if(openImportBtn2) openImportBtn2.addEventListener('click', openImport);
+  var openImportFullBtn1 = document.getElementById('open-import-full');
+  var openImportFullBtn2 = document.getElementById('open-import-full-2');
+  var openImportByDateBtn1 = document.getElementById('open-import-bydate');
+  var openImportByDateBtn2 = document.getElementById('open-import-bydate-2');
+  if(openImportFullBtn1) openImportFullBtn1.addEventListener('click', function(){ openImport('full'); });
+  if(openImportFullBtn2) openImportFullBtn2.addEventListener('click', function(){ openImport('full'); });
+  if(openImportByDateBtn1) openImportByDateBtn1.addEventListener('click', function(){ openImport('bydate'); });
+  if(openImportByDateBtn2) openImportByDateBtn2.addEventListener('click', function(){ openImport('bydate'); });
   document.getElementById('import-cancel').addEventListener('click', closeImport);
   importOverlay.addEventListener('click', function(e){ if(e.target === importOverlay) closeImport(); });
 
@@ -2697,16 +2756,44 @@
     }
   }
 
+  function buildFreshLogRow(entry, fields){
+    var row = { id: uid(), date: entry.date, name: entry.name, team: entry.team || '' };
+    fields.forEach(function(k){ row[k] = entry[k]; });
+    return row;
+  }
+
   document.getElementById('import-run').addEventListener('click', function(){
     if(!ensureAdmin()) return;
     var parsed = parsePastedRecords(importTextarea.value);
+    var bCount = parsed.batterLogs.length, pCount = parsed.pitcherLogs.length;
 
-    parsed.batterLogs.forEach(function(entry){
-      upsertLog('batters', entry, ['pa','ab','h','bb','k']);
-    });
-    parsed.pitcherLogs.forEach(function(entry){
-      upsertLog('pitchers', entry, ['ip','wins','losses','bb','k']);
-    });
+    if(bCount === 0 && pCount === 0){
+      alert('표에서 인식된 기록이 없습니다. 형식을 확인해주세요.');
+      return;
+    }
+
+    if(importMode === 'full'){
+      var confirmMsg = '기존에 저장된 기록을 모두 삭제하고, 지금 붙여넣은 내용으로 전체를 새로 작성합니다.\n계속하시겠습니까?';
+      if(!confirm(confirmMsg)) return;
+
+      if(bCount > 0){
+        state.batters = parsed.batterLogs.map(function(entry){
+          return buildFreshLogRow(entry, ['pa','ab','h','bb','k']);
+        });
+      }
+      if(pCount > 0){
+        state.pitchers = parsed.pitcherLogs.map(function(entry){
+          return buildFreshLogRow(entry, ['ip','wins','losses','bb','k']);
+        });
+      }
+    } else {
+      parsed.batterLogs.forEach(function(entry){
+        upsertLog('batters', entry, ['pa','ab','h','bb','k']);
+      });
+      parsed.pitcherLogs.forEach(function(entry){
+        upsertLog('pitchers', entry, ['ip','wins','losses','bb','k']);
+      });
+    }
 
     save('batters');
     save('pitchers');
@@ -2714,9 +2801,8 @@
     renderTable('pitchers');
     closeImport();
 
-    var bCount = parsed.batterLogs.length, pCount = parsed.pitcherLogs.length;
-    if(bCount === 0 && pCount === 0){
-      alert('표에서 인식된 기록이 없습니다. 형식을 확인해주세요.');
+    if(importMode === 'full'){
+      alert('타자 기록 ' + bCount + '건, 투수 기록 ' + pCount + '건으로 전체 기록을 새로 작성했습니다.');
     } else {
       alert('타자 기록 ' + bCount + '건, 투수 기록 ' + pCount + '건을 날짜별로 반영했습니다.');
     }
@@ -3332,6 +3418,258 @@
       tile('삼진', kRows, function(r){ return r.k + 'K'; });
   }
 
+  // ---------- SEASON ARCHIVE (시즌별 기록) ----------
+  var SEASON_DATA = {"h1_2025":[{"team":"C","name":"조우형","pa":29,"ab":15,"h":8,"bb":14},{"team":"B","name":"이근회","pa":31,"ab":23,"h":12,"bb":8},{"team":"C","name":"최승욱","pa":22,"ab":19,"h":9,"bb":5},{"team":"A","name":"양준영","pa":27,"ab":20,"h":10,"bb":6},{"team":"A","name":"장선부","pa":33,"ab":27,"h":13,"bb":5},{"team":"A","name":"구형석","pa":21,"ab":12,"h":4,"bb":10},{"team":"B","name":"민상규","pa":29,"ab":23,"h":10,"bb":6},{"team":"A","name":"김수환","pa":38,"ab":25,"h":10,"bb":12},{"team":"A","name":"양우용","pa":30,"ab":22,"h":9,"bb":8},{"team":"B","name":"김진수","pa":26,"ab":17,"h":6,"bb":9},{"team":"C","name":"조형민","pa":17,"ab":13,"h":5,"bb":4},{"team":"A","name":"양진호","pa":27,"ab":21,"h":8,"bb":6},{"team":"C","name":"정병욱","pa":26,"ab":22,"h":8,"bb":4},{"team":"B","name":"김문현","pa":21,"ab":15,"h":5,"bb":5},{"team":"C","name":"닐로이","pa":30,"ab":23,"h":7,"bb":8},{"team":"B","name":"김진형","pa":17,"ab":12,"h":3,"bb":5},{"team":"B","name":"박정현","pa":22,"ab":18,"h":5,"bb":4},{"team":"C","name":"이상훈","pa":26,"ab":19,"h":4,"bb":8},{"team":"B","name":"구희문","pa":29,"ab":22,"h":5,"bb":7},{"team":"A","name":"이현식C","pa":16,"ab":10,"h":2,"bb":5},{"team":"B","name":"이현식D","pa":22,"ab":18,"h":4,"bb":4},{"team":"C","name":"박귀덕","pa":19,"ab":16,"h":3,"bb":4},{"team":"C","name":"하니프","pa":31,"ab":25,"h":5,"bb":6},{"team":"C","name":"안창훈","pa":22,"ab":15,"h":2,"bb":7},{"team":"A","name":"이승호","pa":20,"ab":16,"h":0,"bb":4},{"team":"A","name":"서보용","pa":10,"ab":7,"h":0,"bb":3},{"team":"A","name":"전현영","pa":3,"ab":3,"h":0,"bb":0},{"team":"B","name":"신종식","pa":9,"ab":6,"h":2,"bb":3},{"team":"B","name":"조영필","pa":6,"ab":4,"h":0,"bb":2},{"team":"C","name":"허현","pa":8,"ab":6,"h":3,"bb":2},{"team":"C","name":"이태환","pa":11,"ab":9,"h":3,"bb":2}],"h2_2025":[{"team":"야스","name":"구희문","pa":28,"ab":21,"h":11,"rbi":2,"r":4,"bb":7},{"team":"야스","name":"김문현","pa":28,"ab":21,"h":6,"rbi":2,"r":2,"bb":7},{"team":"야스","name":"김수환","pa":32,"ab":29,"h":15,"rbi":8,"r":8,"bb":3},{"team":"야스","name":"김진수","pa":28,"ab":22,"h":8,"rbi":6,"r":6,"bb":6},{"team":"야스","name":"김진형","pa":28,"ab":18,"h":6,"rbi":8,"r":8,"bb":10},{"team":"야스","name":"민상규","pa":28,"ab":21,"h":7,"rbi":7,"r":7,"bb":7},{"team":"야스","name":"양우용","pa":43,"ab":31,"h":11,"rbi":7,"r":9,"bb":12},{"team":"야스","name":"이상훈","pa":24,"ab":17,"h":2,"rbi":2,"r":2,"bb":8},{"team":"야스","name":"이승호","pa":3,"ab":3,"h":0,"rbi":0,"r":0,"bb":0},{"team":"야스","name":"조우형","pa":40,"ab":23,"h":15,"rbi":6,"r":5,"bb":17},{"team":"야스","name":"최승욱","pa":29,"ab":27,"h":4,"rbi":7,"r":3,"bb":2},{"team":"야스","name":"하니프","pa":40,"ab":36,"h":15,"rbi":9,"r":9,"bb":4},{"team":"비글스","name":"구형석","pa":36,"ab":26,"h":7,"rbi":6,"r":8,"bb":14},{"team":"비글스","name":"닐로이","pa":35,"ab":33,"h":11,"rbi":6,"r":8,"bb":3},{"team":"비글스","name":"박귀덕","pa":21,"ab":17,"h":6,"rbi":8,"r":5,"bb":4},{"team":"비글스","name":"박정현","pa":19,"ab":17,"h":10,"rbi":9,"r":4,"bb":1},{"team":"비글스","name":"서보용","pa":5,"ab":4,"h":0,"rbi":0,"r":0,"bb":1},{"team":"비글스","name":"안창훈","pa":31,"ab":25,"h":6,"rbi":3,"r":6,"bb":6},{"team":"비글스","name":"양진호","pa":33,"ab":23,"h":19,"rbi":13,"r":8,"bb":10},{"team":"비글스","name":"이태환","pa":29,"ab":26,"h":14,"rbi":4,"r":9,"bb":3},{"team":"비글스","name":"장선부","pa":33,"ab":29,"h":14,"rbi":4,"r":10,"bb":4},{"team":"비글스","name":"정병욱","pa":36,"ab":27,"h":12,"rbi":6,"r":8,"bb":9},{"team":"비글스","name":"조형민","pa":17,"ab":17,"h":2,"rbi":1,"r":3,"bb":0},{"team":"비글스","name":"허현","pa":35,"ab":32,"h":16,"rbi":14,"r":12,"bb":3},{"team":"","name":"정재학","pa":19,"ab":14,"h":3,"rbi":3,"r":2,"bb":5},{"team":"","name":"정치성","pa":18,"ab":14,"h":8,"rbi":2,"r":5,"bb":4},{"team":"","name":"양준영","pa":7,"ab":3,"h":1,"rbi":2,"r":1,"bb":4},{"team":"","name":"이현식","pa":7,"ab":6,"h":2,"rbi":1,"r":1,"bb":1},{"team":"","name":"권중근","pa":4,"ab":4,"h":2,"rbi":2,"r":0,"bb":0},{"team":"","name":"이창철","pa":7,"ab":7,"h":1,"rbi":2,"r":1,"bb":0},{"team":"","name":"이희웅","pa":2,"ab":2,"h":2,"rbi":3,"r":0,"bb":0}],"h1_2026":[{"team":"포닉스","name":"구희문","pa":35,"ab":29,"h":16,"bb":6},{"team":"포닉스","name":"이태환","pa":44,"ab":32,"h":16,"bb":12},{"team":"포닉스","name":"조형민","pa":38,"ab":27,"h":14,"bb":11},{"team":"포닉스","name":"박귀덕","pa":34,"ab":26,"h":11,"bb":8},{"team":"포닉스","name":"조우형","pa":48,"ab":27,"h":16,"bb":20},{"team":"포닉스","name":"최승욱","pa":30,"ab":25,"h":9,"bb":7},{"team":"포닉스","name":"이승호","pa":0,"ab":0,"h":0,"bb":0},{"team":"포닉스","name":"김수환","pa":41,"ab":31,"h":17,"bb":10},{"team":"포닉스","name":"하니프","pa":42,"ab":35,"h":24,"bb":7},{"team":"포닉스","name":"임란","pa":46,"ab":46,"h":12,"bb":0},{"team":"포닉스","name":"고메즈","pa":50,"ab":44,"h":18,"bb":6},{"team":"포닉스","name":"루벨","pa":42,"ab":33,"h":11,"bb":9},{"team":"램스","name":"민상규","pa":44,"ab":32,"h":17,"bb":11},{"team":"램스","name":"양우용","pa":34,"ab":24,"h":8,"bb":10},{"team":"램스","name":"이창철","pa":46,"ab":39,"h":20,"bb":7},{"team":"램스","name":"박정현","pa":29,"ab":23,"h":9,"bb":5},{"team":"램스","name":"장선부","pa":42,"ab":35,"h":22,"bb":7},{"team":"램스","name":"정병욱","pa":35,"ab":29,"h":17,"bb":5},{"team":"램스","name":"안창훈","pa":44,"ab":32,"h":7,"bb":12},{"team":"램스","name":"양진호","pa":39,"ab":25,"h":11,"bb":14},{"team":"램스","name":"조영필","pa":1,"ab":1,"h":0,"bb":0},{"team":"램스","name":"정재학","pa":35,"ab":25,"h":11,"bb":10},{"team":"램스","name":"이상훈","pa":27,"ab":20,"h":6,"bb":7},{"team":"램스","name":"허현","pa":49,"ab":42,"h":24,"bb":6},{"team":"램스","name":"닐로이","pa":51,"ab":48,"h":19,"bb":3},{"team":"","name":"김대영","pa":9,"ab":8,"h":4,"bb":1},{"team":"","name":"구형석","pa":14,"ab":5,"h":2,"bb":9},{"team":"","name":"유홍준","pa":9,"ab":4,"h":0,"bb":5},{"team":"","name":"양준영","pa":20,"ab":16,"h":8,"bb":4},{"team":"","name":"김문현","pa":19,"ab":16,"h":6,"bb":3},{"team":"","name":"전현영","pa":14,"ab":12,"h":8,"bb":2},{"team":"","name":"백승원","pa":2,"ab":2,"h":1,"bb":0}],"p_h1_2026":[{"team":"포닉스","name":"하니프","ip":"34.2","w":8,"l":0,"k":33,"bb":14},{"team":"포닉스","name":"이태환","ip":"6.33","w":0,"l":1,"k":3,"bb":29},{"team":"포닉스","name":"조우형","ip":"4.66","w":1,"l":0,"k":4,"bb":6},{"team":"포닉스","name":"최승욱","ip":"9.33","w":1,"l":2,"k":13,"bb":22},{"team":"포닉스","name":"임란","ip":"22.66","w":2,"l":1,"k":20,"bb":19},{"team":"포닉스","name":"조형민","ip":"1.1","w":0,"l":0,"k":2,"bb":10},{"team":"램스","name":"정병욱","ip":"21.33","w":0,"l":5,"k":15,"bb":13},{"team":"램스","name":"장선부","ip":"35","w":4,"l":4,"k":46,"bb":43},{"team":"램스","name":"민상규","ip":"18.66","w":0,"l":2,"k":16,"bb":37}],"p_h2_2025":[{"team":"야스","name":"민상규","ip":"9","w":0,"l":2,"k":7,"bb":21},{"team":"야스","name":"김진형","ip":"25","w":1,"l":2,"k":30,"bb":11},{"team":"야스","name":"하니프","ip":"28.65","w":4,"l":4,"k":39,"bb":18},{"team":"야스","name":"양우용","ip":"0","w":0,"l":1,"k":0,"bb":6},{"team":"야스","name":"김진수","ip":"0.33","w":0,"l":0,"k":1,"bb":0},{"team":"비글스","name":"장선부","ip":"39.33","w":6,"l":4,"k":57,"bb":43},{"team":"비글스","name":"정병욱","ip":"18.33","w":2,"l":1,"k":24,"bb":30},{"team":"비글스","name":"조형민","ip":"3.33","w":0,"l":0,"k":3,"bb":9},{"team":"비글스","name":"이현식","ip":"5","w":1,"l":0,"k":7,"bb":6}]};
+
+  var SEASON_NOTE_HIT = [
+    '에러로 인한 안타는 안타로 간주하고 타수에도 포함됩니다.',
+    '희생번트, 희생플라이, 진루타는 아웃으로 간주하며 타수에도 포함됩니다.'
+  ];
+  var SEASON_NOTE_OPS = 'OPS는 출루율 + 타율로 계산합니다(장타는 집계하지 않습니다).';
+
+  var SEASONS = [
+    { id:'2025H1', label:'2025 상반기', title:'2025 시즌 상반기', teamGames:8,
+      standings:[ {name:'C', g:8, w:5, d:1, l:2}, {name:'A', g:8, w:3, d:0, l:5}, {name:'B', g:8, w:3, d:1, l:4} ],
+      games:[], batters:SEASON_DATA.h1_2025, pitchers:null, hasRbi:false,
+      notes:[SEASON_NOTE_OPS] },
+    { id:'2025H2', label:'2025 하반기', title:'2025 시즌 하반기', teamGames:14,
+      standings:[ {name:'비글스', g:14, w:9, d:0, l:5}, {name:'야스', g:14, w:5, d:0, l:9} ],
+      games:[], batters:SEASON_DATA.h2_2025, pitchers:SEASON_DATA.p_h2_2025, hasRbi:true,
+      notes:SEASON_NOTE_HIT.concat(['사구로 인한 타자의 타점은 타점으로 기록되고, 주자의 득점도 기록됩니다.', SEASON_NOTE_OPS]) },
+    { id:'2026H1', label:'2026 상반기', title:'2026 시즌 상반기 (FW 시즌)', teamGames:11,
+      teamA:'포닉스', teamB:'램스', teamAEn:'Phoenix', teamBEn:'Desert Rams',
+      games:[
+        {date:'2026-01-09', sa:8,  sb:7},  {date:'2026-01-16', sa:7,  sb:5},  {date:'2026-01-23', sa:12, sb:1},
+        {date:'2026-02-06', sa:17, sb:11}, {date:'2026-02-13', sa:10, sb:9},  {date:'2026-02-20', sa:9,  sb:12},
+        {date:'2026-03-06', sa:3,  sb:21}, {date:'2026-03-13', sa:2,  sb:9},  {date:'2026-04-03', sa:2,  sb:5},
+        {date:'2026-04-24', sa:13, sb:8},  {date:'2026-05-27', sa:12, sb:11}
+      ],
+      batters:SEASON_DATA.h1_2026, pitchers:SEASON_DATA.p_h1_2026, hasRbi:false,
+      pitcherNote:'안창훈 外 2인 (상세 기록 없음)',
+      notes:SEASON_NOTE_HIT.concat([SEASON_NOTE_OPS]) },
+    { id:'2026H2', label:'2026 하반기', title:'2026 시즌 하반기 (진행 중)', live:true,
+      snapshot:[ {name:'꾸러기 수비대', g:12, w:5, d:0, l:7}, {name:'은하철도999', g:9, w:7, d:0, l:2} ],
+      hasRbi:false,
+      notes:['진행 중인 시즌이라 팀 순위·경기 결과·타자·투수 기록은 사이트에 등록된 최신 기록을 그대로 보여줍니다.', SEASON_NOTE_OPS] }
+  ];
+
+  var seasonUI = { id:'2026H2', bat:{key:'ops', dir:'desc'}, pit:{key:'w', dir:'desc'} };
+
+  function seasonRate(v){ return (v === null || v === undefined) ? '–' : avg3(v); }
+
+  function seasonStandings(s){
+    var rows;
+    if(s.live){
+      rows = state.teams.map(function(t){
+        var w = +t.wins||0, l = +t.losses||0, d = +t.draws||0;
+        return { name:t.name, g:w+l+d, w:w, d:d, l:l };
+      });
+      var total = rows.reduce(function(sum, r){ return sum + r.g; }, 0);
+      if(total === 0){ rows = s.snapshot.map(function(r){ return { name:r.name, g:r.g, w:r.w, d:r.d, l:r.l }; }); s._usedSnapshot = true; }
+      else { s._usedSnapshot = false; }
+    } else if(s.standings){
+      rows = s.standings.map(function(r){ return { name:r.name, g:r.g, w:r.w, d:r.d, l:r.l }; });
+    } else {
+      var a = {name:s.teamA, g:0, w:0, d:0, l:0}, b = {name:s.teamB, g:0, w:0, d:0, l:0};
+      s.games.forEach(function(g){
+        a.g++; b.g++;
+        if(g.sa > g.sb){ a.w++; b.l++; } else if(g.sa < g.sb){ b.w++; a.l++; } else { a.d++; b.d++; }
+      });
+      rows = [a, b];
+    }
+    rows.forEach(function(r){ r.pct = r.g > 0 ? r.w / r.g : 0; });
+    return rows.map(function(r, i){ return { r:r, i:i }; }).sort(function(x, y){
+      if(y.r.pct !== x.r.pct) return y.r.pct - x.r.pct;
+      if(y.r.w !== x.r.w) return y.r.w - x.r.w;
+      return x.i - y.i;
+    }).map(function(o){ return o.r; });
+  }
+
+  function seasonBatterRows(s){
+    var src;
+    if(s.live){
+      src = aggregateRows('batters').map(function(r){ return { team:r.team||'', name:r.name, pa:r.pa, ab:r.ab, h:r.h, bb:r.bb, rbi:0, run:0 }; });
+    } else {
+      src = s.batters.map(function(r){ return { team:r.team||'', name:r.name, pa:r.pa, ab:r.ab, h:r.h, bb:r.bb, rbi:r.rbi||0, run:r.r||0 }; });
+    }
+    return src.map(function(r){
+      r.avg = r.ab > 0 ? r.h / r.ab : null;
+      r.obp = r.pa > 0 ? (r.h + r.bb) / r.pa : null;
+      r.ops = (r.avg !== null && r.obp !== null) ? r.avg + r.obp : null;
+      return r;
+    });
+  }
+
+  function seasonPitcherRows(s){
+    if(s.live){
+      return aggregateRows('pitchers').map(function(r){
+        return { team:r.team||'', name:r.name, ipText:fix1(r.ip), ipNum:+r.ip||0, w:r.wins, l:r.losses, k:r.k, bb:r.bb };
+      });
+    }
+    if(!s.pitchers) return null;
+    return s.pitchers.map(function(r){
+      return { team:r.team||'', name:r.name, ipText:String(r.ip), ipNum:parseFloat(r.ip)||0, w:r.w, l:r.l, k:r.k, bb:r.bb };
+    });
+  }
+
+  function seasonSort(rows, sort, tieKey){
+    var dir = sort.dir === 'asc' ? 1 : -1;
+    return rows.map(function(r, i){ return { r:r, i:i }; }).sort(function(x, y){
+      var a = x.r[sort.key], b = y.r[sort.key], c = 0;
+      var aNull = (a === null || a === undefined), bNull = (b === null || b === undefined);
+      if(aNull || bNull){
+        if(aNull && bNull) c = 0; else return aNull ? 1 : -1;
+      } else if(typeof a === 'string'){
+        c = a.localeCompare(String(b), 'ko') * dir;
+      } else {
+        c = a === b ? 0 : (a < b ? -1 : 1) * dir;
+      }
+      if(c !== 0) return c;
+      if(tieKey && x.r[tieKey] !== y.r[tieKey]) return x.r[tieKey] < y.r[tieKey] ? 1 : -1;
+      return x.i - y.i;
+    }).map(function(o){ return o.r; });
+  }
+
+  function seasonHead(cols, sort, kind){
+    var h = '<tr><th class="num">순위</th><th data-sort="name" data-kind="' + kind + '" class="' + (sort.key === 'name' ? 'sorted ' + sort.dir : '') + '">선수</th>';
+    cols.forEach(function(c){
+      h += '<th class="num ' + (sort.key === c.key ? 'sorted ' + sort.dir : '') + '" data-sort="' + c.key + '" data-kind="' + kind + '">' + c.label + '</th>';
+    });
+    return h + '</tr>';
+  }
+
+  function seasonNameCell(r){
+    return '<div class="name-team"><span class="name">' + escapeHtml(r.name) + '</span>' +
+      '<span class="team">' + escapeHtml(r.team || '–') + '</span></div>';
+  }
+
+  function seasonBatTable(rows, cols, sort, ranked){
+    var body = rows.map(function(r, i){
+      var rank = ranked ? '<span class="rank-badge' + (i === 0 ? ' r1' : '') + '">' + (i + 1) + '</span>' : '–';
+      var cells = cols.map(function(c){
+        var v = r[c.key];
+        return '<td class="num">' + (c.rate ? seasonRate(v) : int0(v)) + '</td>';
+      }).join('');
+      return '<tr><td class="num">' + rank + '</td><td>' + seasonNameCell(r) + '</td>' + cells + '</tr>';
+    }).join('');
+    return '<div class="table-scroll"><table class="season-table"><thead>' + seasonHead(cols, sort, 'bat') + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function seasonGamesHtml(s){
+    var list;
+    if(s.live){
+      list = state.gameResults.slice().sort(function(a, b){ return b.date.localeCompare(a.date); }).map(function(r){
+        var ta = teamById(r.teamAId), tb = teamById(r.teamBId);
+        return { date:r.date, a:ta ? ta.name : '팀 미정', b:tb ? tb.name : '팀 미정', sa:r.scoreA, sb:r.scoreB };
+      });
+    } else {
+      list = s.games.map(function(g){
+        return { date:g.date, a:s.teamA + ' (' + s.teamAEn + ')', b:s.teamB + ' (' + s.teamBEn + ')', sa:g.sa, sb:g.sb };
+      });
+    }
+    if(!list.length) return '';
+    return '<div class="season-card"><h3>🏆 경기 결과</h3><div class="game-results-list season-games">' +
+      list.map(function(g){
+        var aWin = g.sa > g.sb, bWin = g.sb > g.sa;
+        return '<div class="gr-item"><span class="gr-date">' + g.date + '</span><div class="gr-match">' +
+          '<span class="gr-team' + (aWin ? ' winner' : '') + '">' + escapeHtml(g.a) + '</span>' +
+          '<span class="gr-score">' + g.sa + ' : ' + g.sb + '</span>' +
+          '<span class="gr-team' + (bWin ? ' winner' : '') + '">' + escapeHtml(g.b) + '</span></div></div>';
+      }).join('') + '</div></div>';
+  }
+
+  function renderSeasons(){
+    var root = document.getElementById('seasons-root');
+    if(!root) return;
+    var s = SEASONS.filter(function(x){ return x.id === seasonUI.id; })[0] || SEASONS[SEASONS.length - 1];
+
+    var html = '<div class="season-pills">' + SEASONS.map(function(x){
+      return '<button type="button" class="season-btn' + (x.id === s.id ? ' active' : '') + '" data-season="' + x.id + '">' + x.label + '</button>';
+    }).join('') + '</div>';
+    html += '<div class="season-head"><h2>' + escapeHtml(s.title) + '</h2></div>';
+
+    // standings
+    var st = seasonStandings(s);
+    html += '<div class="season-card"><h3>📊 팀 순위</h3><div class="table-wrap"><div class="table-scroll"><table class="season-table static-table"><thead>' +
+      '<tr><th class="num">순위</th><th>팀</th><th class="num">경기수</th><th class="num">승</th><th class="num">무</th><th class="num">패</th><th class="num">승률</th></tr></thead><tbody>' +
+      st.map(function(r, i){
+        return '<tr><td class="num"><span class="rank-badge' + (i === 0 ? ' r1' : '') + '">' + (i + 1) + '</span></td>' +
+          '<td><span class="name">' + escapeHtml(r.name) + '</span></td>' +
+          '<td class="num">' + r.g + '</td><td class="num">' + r.w + '</td><td class="num">' + r.d + '</td><td class="num">' + r.l + '</td>' +
+          '<td class="num">' + avg3(r.pct) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>' +
+      (s.live && s._usedSnapshot ? '<div class="season-note">‘경기결과 및 팀순위’ 탭에 팀 승패가 아직 등록되지 않아, 정리된 시트의 수치를 표시하고 있습니다.</div>' : '') +
+      '</div>';
+
+    html += seasonGamesHtml(s);
+
+    // batters
+    var batCols = [{key:'pa', label:'타석'}, {key:'ab', label:'타수'}, {key:'h', label:'안타'}];
+    if(s.hasRbi){ batCols.push({key:'rbi', label:'타점'}, {key:'run', label:'득점'}); }
+    batCols.push({key:'bb', label:'4사구'}, {key:'avg', label:'타율', rate:true}, {key:'obp', label:'출루율', rate:true}, {key:'ops', label:'OPS', rate:true});
+
+    var batRows = seasonBatterRows(s);
+    var games = s.live ? getAvailableDates('batters').length : s.teamGames;
+    var required = games * 1.5;
+    html += '<div class="season-card"><h3>⚾ 타자 기록</h3>';
+    if(!batRows.length){
+      html += '<div class="roster-empty">등록된 타자 기록이 없습니다.</div>';
+    } else {
+      var sortedBat = seasonSort(batRows, seasonUI.bat, 'pa');
+      var qual = required > 0 ? sortedBat.filter(function(r){ return r.pa >= required; }) : sortedBat;
+      var unq = required > 0 ? sortedBat.filter(function(r){ return r.pa < required; }) : [];
+      html += '<div class="season-sub">규정타석 ' + required + '타석 이상 (' + (s.live ? '경기일' : '팀 경기수') + ' ' + games + ' × 1.5) · 머리글을 누르면 정렬됩니다</div>';
+      html += qual.length
+        ? '<div class="table-wrap">' + seasonBatTable(qual, batCols, seasonUI.bat, true) + '</div>'
+        : '<div class="roster-empty">규정타석을 채운 선수가 없습니다.</div>';
+      if(unq.length){
+        html += '<div class="season-sub season-sub-gap">규정타석 미달 (' + unq.length + '명)</div>' +
+          '<div class="table-wrap">' + seasonBatTable(unq, batCols, seasonUI.bat, false) + '</div>';
+      }
+    }
+    html += '</div>';
+
+    // pitchers
+    html += '<div class="season-card"><h3>🔥 투수 기록</h3>';
+    var pitRows = seasonPitcherRows(s);
+    if(!pitRows || !pitRows.length){
+      html += '<div class="roster-empty">이 시즌의 투수 기록은 등록되어 있지 않습니다.</div>';
+    } else {
+      var pitCols = [{key:'ipNum', label:'이닝', text:'ipText'}, {key:'w', label:'승'}, {key:'l', label:'패'}, {key:'k', label:'삼진'}, {key:'bb', label:'사사구'}];
+      var sortedPit = seasonSort(pitRows, seasonUI.pit, 'ipNum');
+      var pbody = sortedPit.map(function(r, i){
+        var cells = pitCols.map(function(c){
+          return '<td class="num">' + (c.text ? escapeHtml(r[c.text]) : int0(r[c.key])) + '</td>';
+        }).join('');
+        return '<tr><td class="num"><span class="rank-badge' + (i === 0 ? ' r1' : '') + '">' + (i + 1) + '</span></td><td>' + seasonNameCell(r) + '</td>' + cells + '</tr>';
+      }).join('');
+      html += '<div class="table-wrap"><div class="table-scroll"><table class="season-table"><thead>' + seasonHead(pitCols, seasonUI.pit, 'pit') +
+        '</thead><tbody>' + pbody + '</tbody></table></div></div>';
+      if(s.pitcherNote) html += '<div class="season-note">' + escapeHtml(s.pitcherNote) + '</div>';
+    }
+    html += '</div>';
+
+    html += '<div class="season-note season-notes"><b>Note.</b><br>' + s.notes.map(function(n){ return '· ' + escapeHtml(n); }).join('<br>') + '</div>';
+    root.innerHTML = html;
+  }
+
+  (function wireSeasons(){
+    var root = document.getElementById('seasons-root');
+    if(!root) return;
+    root.addEventListener('click', function(e){
+      var pill = e.target.closest('[data-season]');
+      if(pill){ seasonUI.id = pill.dataset.season; renderSeasons(); return; }
+      var th = e.target.closest('th[data-sort]');
+      if(th){
+        var st = th.dataset.kind === 'pit' ? seasonUI.pit : seasonUI.bat;
+        var key = th.dataset.sort;
+        if(st.key === key){ st.dir = st.dir === 'asc' ? 'desc' : 'asc'; }
+        else { st.key = key; st.dir = key === 'name' ? 'asc' : 'desc'; }
+        renderSeasons();
+      }
+    });
+  })();
+
   // ---------- INIT ----------
   Object.keys(SCHEMA).forEach(renderTable);
   renderLineups();
@@ -3341,6 +3679,7 @@
   renderGameResults();
   renderLeagueLeaders();
   renderClubInfo();
+  renderSeasons();
 
   syncFromServer();
 
