@@ -460,6 +460,27 @@
   .btn-ghost:hover{border-color:var(--gold);}
 
 
+
+  /* ---------- MASCOTS ---------- */
+  .char{display:block; width:100%; height:auto; overflow:visible; transition:transform .2s;}
+  .char-slot{display:flex; justify-content:center; gap:6px; margin-bottom:8px;}
+  .char-slot .char{width:92px;}
+  .char-slot .char:hover, .sb-chars .char:hover{transform:translateY(-5px) rotate(-3deg);}
+  .footer-chars .char{width:64px;}
+  .footer-chars{margin-bottom:10px;}
+  .season-banner{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    background:linear-gradient(135deg, rgba(212,175,55,0.16), rgba(212,175,55,0.04));
+    border:1px solid var(--line); border-radius:14px; padding:14px 22px 6px; margin-bottom:22px;
+  }
+  .season-banner .sb-text{padding-bottom:14px;}
+  .season-banner h2{margin:0 0 4px;}
+  .sb-sub{font-size:12.5px; color:var(--ink-soft); letter-spacing:.08em;}
+  .sb-chars{display:flex; gap:2px;}
+  .sb-chars .char{width:84px;}
+  .season-card > h3.has-char{display:flex; align-items:center; gap:8px; font-size:16px;}
+  .h3-char{display:inline-block; width:38px;}
+
   /* ---------- SEASON ARCHIVE ---------- */
   .season-pills{
     display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px;
@@ -471,7 +492,7 @@
     padding:8px 18px; font-size:14px; font-weight:700; color:var(--ink-soft); cursor:pointer;
   }
   .season-btn.active{background:var(--bg-panel); color:var(--gold-deep); box-shadow:0 1px 3px rgba(20,20,30,0.15);}
-  .season-head h2{margin:0 0 18px; font-size:22px;}
+  .season-head h2{font-size:22px;}
   .season-card{margin-bottom:26px;}
   .season-card > h3{margin:0 0 10px; font-size:15px; color:var(--gold-deep);}
   .season-sub{font-size:12.5px; color:var(--ink-soft); margin:0 0 8px;}
@@ -743,6 +764,7 @@
 
   <!-- SCHEDULE -->
   <section class="panel active" id="panel-schedule">
+    <div class="season-banner page-banner"><div class="sb-text"><h2>경기 일정</h2><div class="sb-sub">다가오는 경기와 지난 경기를 확인하세요</div></div><div class="sb-chars" data-char="batter,pitcher" data-jersey="orange,gray"></div></div>
     <div class="schedule-layout">
       <div class="schedule-main">
         <div class="calendar-card">
@@ -791,6 +813,7 @@
 
   <!-- ROSTER -->
   <section class="panel" id="panel-roster">
+    <div class="season-banner page-banner"><div class="sb-text"><h2>선수명단</h2><div class="sb-sub">BBL 리그를 함께하는 선수들</div></div><div class="sb-chars" data-char="batter,catcher,pitcher" data-jersey="orange,gray,orange"></div></div>
     <div class="roster-board roster-board-page">
       <h3>👥 선수명단</h3>
       <div class="roster-teams" id="roster-teams"></div>
@@ -800,6 +823,7 @@
 
   <!-- BATTERS -->
   <section class="panel" id="panel-batters">
+    <div class="season-banner page-banner"><div class="sb-text"><h2>타자 기록</h2><div class="sb-sub">타율 · 출루율 · 타석 기록</div></div><div class="sb-chars" data-char="batter,batter" data-jersey="orange,gray"></div></div>
     <div class="view-toggle">
       <button class="view-btn active" data-view-tab="batters" data-view="overall">전체</button>
       <button class="view-btn" data-view-tab="batters" data-view="bydate">일자별</button>
@@ -829,6 +853,7 @@
         <tbody></tbody>
       </table>
       <div class="empty-state" id="empty-batters" style="display:none;">
+        <div class="char-slot" data-char="batter" data-jersey="orange"></div>
         <div class="display">아직 등록된 기록이 없습니다</div>
         <div>‘+ 기록 추가’로 첫 기록을 올리거나, ‘전체 기록 작성’ 또는 ‘일자별 기록 추가’로 표를 한 번에 가져오세요.</div>
       </div>
@@ -846,6 +871,7 @@
 
   <!-- PITCHERS -->
   <section class="panel" id="panel-pitchers">
+    <div class="season-banner page-banner"><div class="sb-text"><h2>투수 기록</h2><div class="sb-sub">이닝 · 승패 · 삼진 기록</div></div><div class="sb-chars" data-char="pitcher,pitcher" data-jersey="gray,orange"></div></div>
     <div class="view-toggle">
       <button class="view-btn active" data-view-tab="pitchers" data-view="overall">전체</button>
       <button class="view-btn" data-view-tab="pitchers" data-view="bydate">일자별</button>
@@ -875,6 +901,7 @@
         <tbody></tbody>
       </table>
       <div class="empty-state" id="empty-pitchers" style="display:none;">
+        <div class="char-slot" data-char="pitcher" data-jersey="gray"></div>
         <div class="display">아직 등록된 기록이 없습니다</div>
         <div>‘+ 기록 추가’로 첫 기록을 올리거나, ‘전체 기록 작성’ 또는 ‘일자별 기록 추가’로 표를 한 번에 가져오세요.</div>
       </div>
@@ -888,6 +915,7 @@
 
   <!-- TEAMS -->
   <section class="panel" id="panel-teams">
+    <div class="season-banner page-banner"><div class="sb-text"><h2>경기결과 및 팀순위</h2><div class="sb-sub">팀별 승패와 순위</div></div><div class="sb-chars" data-char="coach,coach" data-jersey="orange,gray"></div></div>
     <div class="toolbar">
       <div class="toolbar-left">
         <label for="sort-teams">정렬 기준</label>
@@ -901,6 +929,7 @@
         <tbody></tbody>
       </table>
       <div class="empty-state" id="empty-teams" style="display:none;">
+        <div class="char-slot" data-char="coach" data-jersey="orange"></div>
         <div class="display">아직 등록된 팀이 없습니다</div>
         <div>‘+ 팀 추가’로 첫 팀을 올려보세요.</div>
       </div>
@@ -925,6 +954,7 @@
 
   <!-- LINEUPS -->
   <section class="panel" id="panel-lineups">
+    <div class="season-banner page-banner"><div class="sb-text"><h2>라인업</h2><div class="sb-sub">홈 주황색 · 원정 회색 유니폼</div></div><div class="sb-chars" data-char="catcher,coach,batter" data-jersey="orange,gray,orange"></div></div>
     <div class="toolbar">
       <div class="toolbar-left">
         <label for="lineup-select">라인업 선택</label>
@@ -946,7 +976,7 @@
 
 </main>
 
-<footer>BBL 리그 기록실 · 모든 기록은 이 브라우저에 저장됩니다</footer>
+<footer><div class="char-slot footer-chars" data-char="batter,pitcher,catcher,coach" data-jersey="orange,gray,orange,gray"></div>BBL 리그 기록실 · 모든 기록은 이 브라우저에 저장됩니다</footer>
 
 <!-- MODAL -->
 <div class="modal-overlay" id="modal-overlay">
@@ -3417,6 +3447,75 @@
       tile('삼진', kRows, function(r){ return r.k + 'K'; });
   }
 
+  // ---------- MASCOT CHARACTERS (원본 SVG 캐릭터) ----------
+  var CHAR_JERSEY = {
+    orange:{ main:'#e0913f', dark:'#b9701f' },
+    gray:{ main:'#8a8f9c', dark:'#5c6570' }
+  };
+  function charSvg(kind, jersey){
+    var c = CHAR_JERSEY[jersey] || CHAR_JERSEY.orange;
+    var ol = '#3a2f2a', skin = '#f6d2b0';
+    function arm(x1,y1,x2,y2){
+      return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+ol+'" stroke-width="14" stroke-linecap="round"/>' +
+             '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c.main+'" stroke-width="9.5" stroke-linecap="round"/>' +
+             '<circle cx="'+x2+'" cy="'+y2+'" r="6.5" fill="'+skin+'" stroke="'+ol+'" stroke-width="2"/>';
+    }
+    var s = '<svg class="char" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    s += '<ellipse cx="60" cy="144" rx="30" ry="5" fill="rgba(0,0,0,0.12)"/>';
+    // legs + shoes
+    s += '<rect x="44" y="110" width="14" height="26" rx="5" fill="#f4f1e8" stroke="'+ol+'" stroke-width="2.5"/>' +
+         '<rect x="62" y="110" width="14" height="26" rx="5" fill="#f4f1e8" stroke="'+ol+'" stroke-width="2.5"/>' +
+         '<ellipse cx="50" cy="138" rx="11" ry="5.5" fill="#2d2d35"/><ellipse cx="70" cy="138" rx="11" ry="5.5" fill="#2d2d35"/>';
+    // torso
+    s += '<path d="M38 74 Q60 66 82 74 L86 118 Q60 126 34 118 Z" fill="'+c.main+'" stroke="'+ol+'" stroke-width="2.5" stroke-linejoin="round"/>' +
+         '<path d="M36 112 Q60 120 84 112" fill="none" stroke="'+c.dark+'" stroke-width="3"/>' +
+         '<text x="60" y="103" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="Noto Sans KR,sans-serif">' +
+           ({batter:'7', pitcher:'18', catcher:'2', coach:'30'}[kind] || '7') + '</text>';
+    // kind specific (behind head)
+    if(kind === 'batter'){
+      s += '<g transform="rotate(22 88 74)"><rect x="84" y="6" width="9" height="70" rx="4.5" fill="#d9a35b" stroke="'+ol+'" stroke-width="2.2"/></g>' +
+           arm(40,84,82,76) + arm(80,84,88,72);
+    } else if(kind === 'pitcher'){
+      s += arm(82,80,98,52) +
+           '<circle cx="101" cy="45" r="8.5" fill="#fff" stroke="'+ol+'" stroke-width="2"/>' +
+           '<path d="M95.5 41 Q99 45 95.5 49 M106.5 41 Q103 45 106.5 49" fill="none" stroke="#d6453d" stroke-width="1.6"/>' +
+           arm(38,84,26,100) +
+           '<ellipse cx="22" cy="102" rx="12" ry="10.5" fill="#8b5a2b" stroke="'+ol+'" stroke-width="2.2"/>';
+    } else if(kind === 'catcher'){
+      s += arm(40,86,36,106) + arm(80,86,88,104) +
+           '<circle cx="94" cy="106" r="16" fill="#8b5a2b" stroke="'+ol+'" stroke-width="2.4"/>' +
+           '<circle cx="94" cy="106" r="7" fill="#a8723a"/>' +
+           '<circle cx="92" cy="104" r="4.5" fill="#fff" stroke="'+ol+'" stroke-width="1.4"/>';
+    } else {
+      s += arm(38,84,30,102) + arm(80,84,90,98) +
+           '<g transform="rotate(-8 96 100)"><rect x="84" y="84" width="24" height="30" rx="3" fill="#fff" stroke="'+ol+'" stroke-width="2.2"/>' +
+           '<rect x="92" y="81" width="8" height="6" rx="2" fill="#bbb" stroke="'+ol+'" stroke-width="1.5"/>' +
+           '<path d="M89 94 H103 M89 100 H103 M89 106 H98" stroke="#9aa0ad" stroke-width="2" stroke-linecap="round"/></g>';
+    }
+    // head
+    s += '<circle cx="33" cy="48" r="5.5" fill="'+skin+'" stroke="'+ol+'" stroke-width="2"/><circle cx="87" cy="48" r="5.5" fill="'+skin+'" stroke="'+ol+'" stroke-width="2"/>' +
+         '<circle cx="60" cy="46" r="27" fill="'+skin+'" stroke="'+ol+'" stroke-width="2.5"/>' +
+         '<ellipse cx="50" cy="55" rx="3" ry="3.6" fill="'+ol+'"/><ellipse cx="70" cy="55" rx="3" ry="3.6" fill="'+ol+'"/>' +
+         '<circle cx="51" cy="54" r="1" fill="#fff"/><circle cx="71" cy="54" r="1" fill="#fff"/>' +
+         '<circle cx="43" cy="62" r="4.5" fill="#f4a8a0" opacity="0.65"/><circle cx="77" cy="62" r="4.5" fill="#f4a8a0" opacity="0.65"/>' +
+         '<path d="M53 63 Q60 70 67 63" fill="none" stroke="'+ol+'" stroke-width="2.4" stroke-linecap="round"/>';
+    // cap
+    s += '<path d="M33 44 C33 16 87 16 87 44 Z" fill="'+c.main+'" stroke="'+ol+'" stroke-width="2.5" stroke-linejoin="round"/>' +
+         '<path d="M30 45 C48 38 72 38 90 45 C93 51 82 51 76 49 L44 49 C38 51 27 51 30 45 Z" fill="'+c.dark+'" stroke="'+ol+'" stroke-width="2.2" stroke-linejoin="round"/>' +
+         '<circle cx="60" cy="18.5" r="3" fill="'+c.dark+'" stroke="'+ol+'" stroke-width="1.6"/>' +
+         '<text x="60" y="35" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Noto Sans KR,sans-serif">B</text>';
+    return s + '</svg>';
+  }
+  function fillCharSlots(){
+    document.querySelectorAll('[data-char]').forEach(function(el){
+      if(el.dataset.charDone) return;
+      var kinds = el.dataset.char.split(',');
+      var jerseys = (el.dataset.jersey || 'orange').split(',');
+      el.innerHTML = kinds.map(function(k, i){ return charSvg(k, jerseys[i] || jerseys[0]); }).join('');
+      el.dataset.charDone = '1';
+    });
+  }
+
   // ---------- SEASON ARCHIVE (시즌별 기록) ----------
   var SEASON_DATA = {"h1_2025":[{"team":"C","name":"조우형","pa":29,"ab":15,"h":8,"bb":14},{"team":"B","name":"이근회","pa":31,"ab":23,"h":12,"bb":8},{"team":"C","name":"최승욱","pa":22,"ab":19,"h":9,"bb":5},{"team":"A","name":"양준영","pa":27,"ab":20,"h":10,"bb":6},{"team":"A","name":"장선부","pa":33,"ab":27,"h":13,"bb":5},{"team":"A","name":"구형석","pa":21,"ab":12,"h":4,"bb":10},{"team":"B","name":"민상규","pa":29,"ab":23,"h":10,"bb":6},{"team":"A","name":"김수환","pa":38,"ab":25,"h":10,"bb":12},{"team":"A","name":"양우용","pa":30,"ab":22,"h":9,"bb":8},{"team":"B","name":"김진수","pa":26,"ab":17,"h":6,"bb":9},{"team":"C","name":"조형민","pa":17,"ab":13,"h":5,"bb":4},{"team":"A","name":"양진호","pa":27,"ab":21,"h":8,"bb":6},{"team":"C","name":"정병욱","pa":26,"ab":22,"h":8,"bb":4},{"team":"B","name":"김문현","pa":21,"ab":15,"h":5,"bb":5},{"team":"C","name":"닐로이","pa":30,"ab":23,"h":7,"bb":8},{"team":"B","name":"김진형","pa":17,"ab":12,"h":3,"bb":5},{"team":"B","name":"박정현","pa":22,"ab":18,"h":5,"bb":4},{"team":"C","name":"이상훈","pa":26,"ab":19,"h":4,"bb":8},{"team":"B","name":"구희문","pa":29,"ab":22,"h":5,"bb":7},{"team":"A","name":"이현식C","pa":16,"ab":10,"h":2,"bb":5},{"team":"B","name":"이현식D","pa":22,"ab":18,"h":4,"bb":4},{"team":"C","name":"박귀덕","pa":19,"ab":16,"h":3,"bb":4},{"team":"C","name":"하니프","pa":31,"ab":25,"h":5,"bb":6},{"team":"C","name":"안창훈","pa":22,"ab":15,"h":2,"bb":7},{"team":"A","name":"이승호","pa":20,"ab":16,"h":0,"bb":4},{"team":"A","name":"서보용","pa":10,"ab":7,"h":0,"bb":3},{"team":"A","name":"전현영","pa":3,"ab":3,"h":0,"bb":0},{"team":"B","name":"신종식","pa":9,"ab":6,"h":2,"bb":3},{"team":"B","name":"조영필","pa":6,"ab":4,"h":0,"bb":2},{"team":"C","name":"허현","pa":8,"ab":6,"h":3,"bb":2},{"team":"C","name":"이태환","pa":11,"ab":9,"h":3,"bb":2}],"h2_2025":[{"team":"야스","name":"구희문","pa":28,"ab":21,"h":11,"rbi":2,"r":4,"bb":7},{"team":"야스","name":"김문현","pa":28,"ab":21,"h":6,"rbi":2,"r":2,"bb":7},{"team":"야스","name":"김수환","pa":32,"ab":29,"h":15,"rbi":8,"r":8,"bb":3},{"team":"야스","name":"김진수","pa":28,"ab":22,"h":8,"rbi":6,"r":6,"bb":6},{"team":"야스","name":"김진형","pa":28,"ab":18,"h":6,"rbi":8,"r":8,"bb":10},{"team":"야스","name":"민상규","pa":28,"ab":21,"h":7,"rbi":7,"r":7,"bb":7},{"team":"야스","name":"양우용","pa":43,"ab":31,"h":11,"rbi":7,"r":9,"bb":12},{"team":"야스","name":"이상훈","pa":24,"ab":17,"h":2,"rbi":2,"r":2,"bb":8},{"team":"야스","name":"이승호","pa":3,"ab":3,"h":0,"rbi":0,"r":0,"bb":0},{"team":"야스","name":"조우형","pa":40,"ab":23,"h":15,"rbi":6,"r":5,"bb":17},{"team":"야스","name":"최승욱","pa":29,"ab":27,"h":4,"rbi":7,"r":3,"bb":2},{"team":"야스","name":"하니프","pa":40,"ab":36,"h":15,"rbi":9,"r":9,"bb":4},{"team":"비글스","name":"구형석","pa":36,"ab":26,"h":7,"rbi":6,"r":8,"bb":14},{"team":"비글스","name":"닐로이","pa":35,"ab":33,"h":11,"rbi":6,"r":8,"bb":3},{"team":"비글스","name":"박귀덕","pa":21,"ab":17,"h":6,"rbi":8,"r":5,"bb":4},{"team":"비글스","name":"박정현","pa":19,"ab":17,"h":10,"rbi":9,"r":4,"bb":1},{"team":"비글스","name":"서보용","pa":5,"ab":4,"h":0,"rbi":0,"r":0,"bb":1},{"team":"비글스","name":"안창훈","pa":31,"ab":25,"h":6,"rbi":3,"r":6,"bb":6},{"team":"비글스","name":"양진호","pa":33,"ab":23,"h":19,"rbi":13,"r":8,"bb":10},{"team":"비글스","name":"이태환","pa":29,"ab":26,"h":14,"rbi":4,"r":9,"bb":3},{"team":"비글스","name":"장선부","pa":33,"ab":29,"h":14,"rbi":4,"r":10,"bb":4},{"team":"비글스","name":"정병욱","pa":36,"ab":27,"h":12,"rbi":6,"r":8,"bb":9},{"team":"비글스","name":"조형민","pa":17,"ab":17,"h":2,"rbi":1,"r":3,"bb":0},{"team":"비글스","name":"허현","pa":35,"ab":32,"h":16,"rbi":14,"r":12,"bb":3},{"team":"","name":"정재학","pa":19,"ab":14,"h":3,"rbi":3,"r":2,"bb":5},{"team":"","name":"정치성","pa":18,"ab":14,"h":8,"rbi":2,"r":5,"bb":4},{"team":"","name":"양준영","pa":7,"ab":3,"h":1,"rbi":2,"r":1,"bb":4},{"team":"","name":"이현식","pa":7,"ab":6,"h":2,"rbi":1,"r":1,"bb":1},{"team":"","name":"권중근","pa":4,"ab":4,"h":2,"rbi":2,"r":0,"bb":0},{"team":"","name":"이창철","pa":7,"ab":7,"h":1,"rbi":2,"r":1,"bb":0},{"team":"","name":"이희웅","pa":2,"ab":2,"h":2,"rbi":3,"r":0,"bb":0}],"h1_2026":[{"team":"포닉스","name":"구희문","pa":35,"ab":29,"h":16,"bb":6},{"team":"포닉스","name":"이태환","pa":44,"ab":32,"h":16,"bb":12},{"team":"포닉스","name":"조형민","pa":38,"ab":27,"h":14,"bb":11},{"team":"포닉스","name":"박귀덕","pa":34,"ab":26,"h":11,"bb":8},{"team":"포닉스","name":"조우형","pa":48,"ab":27,"h":16,"bb":20},{"team":"포닉스","name":"최승욱","pa":30,"ab":25,"h":9,"bb":7},{"team":"포닉스","name":"이승호","pa":0,"ab":0,"h":0,"bb":0},{"team":"포닉스","name":"김수환","pa":41,"ab":31,"h":17,"bb":10},{"team":"포닉스","name":"하니프","pa":42,"ab":35,"h":24,"bb":7},{"team":"포닉스","name":"임란","pa":46,"ab":46,"h":12,"bb":0},{"team":"포닉스","name":"고메즈","pa":50,"ab":44,"h":18,"bb":6},{"team":"포닉스","name":"루벨","pa":42,"ab":33,"h":11,"bb":9},{"team":"램스","name":"민상규","pa":44,"ab":32,"h":17,"bb":11},{"team":"램스","name":"양우용","pa":34,"ab":24,"h":8,"bb":10},{"team":"램스","name":"이창철","pa":46,"ab":39,"h":20,"bb":7},{"team":"램스","name":"박정현","pa":29,"ab":23,"h":9,"bb":5},{"team":"램스","name":"장선부","pa":42,"ab":35,"h":22,"bb":7},{"team":"램스","name":"정병욱","pa":35,"ab":29,"h":17,"bb":5},{"team":"램스","name":"안창훈","pa":44,"ab":32,"h":7,"bb":12},{"team":"램스","name":"양진호","pa":39,"ab":25,"h":11,"bb":14},{"team":"램스","name":"조영필","pa":1,"ab":1,"h":0,"bb":0},{"team":"램스","name":"정재학","pa":35,"ab":25,"h":11,"bb":10},{"team":"램스","name":"이상훈","pa":27,"ab":20,"h":6,"bb":7},{"team":"램스","name":"허현","pa":49,"ab":42,"h":24,"bb":6},{"team":"램스","name":"닐로이","pa":51,"ab":48,"h":19,"bb":3},{"team":"","name":"김대영","pa":9,"ab":8,"h":4,"bb":1},{"team":"","name":"구형석","pa":14,"ab":5,"h":2,"bb":9},{"team":"","name":"유홍준","pa":9,"ab":4,"h":0,"bb":5},{"team":"","name":"양준영","pa":20,"ab":16,"h":8,"bb":4},{"team":"","name":"김문현","pa":19,"ab":16,"h":6,"bb":3},{"team":"","name":"전현영","pa":14,"ab":12,"h":8,"bb":2},{"team":"","name":"백승원","pa":2,"ab":2,"h":1,"bb":0}],"p_h1_2026":[{"team":"포닉스","name":"하니프","ip":"34.2","w":8,"l":0,"k":33,"bb":14},{"team":"포닉스","name":"이태환","ip":"6.33","w":0,"l":1,"k":3,"bb":29},{"team":"포닉스","name":"조우형","ip":"4.66","w":1,"l":0,"k":4,"bb":6},{"team":"포닉스","name":"최승욱","ip":"9.33","w":1,"l":2,"k":13,"bb":22},{"team":"포닉스","name":"임란","ip":"22.66","w":2,"l":1,"k":20,"bb":19},{"team":"포닉스","name":"조형민","ip":"1.1","w":0,"l":0,"k":2,"bb":10},{"team":"램스","name":"정병욱","ip":"21.33","w":0,"l":5,"k":15,"bb":13},{"team":"램스","name":"장선부","ip":"35","w":4,"l":4,"k":46,"bb":43},{"team":"램스","name":"민상규","ip":"18.66","w":0,"l":2,"k":16,"bb":37}],"p_h2_2025":[{"team":"야스","name":"민상규","ip":"9","w":0,"l":2,"k":7,"bb":21},{"team":"야스","name":"김진형","ip":"25","w":1,"l":2,"k":30,"bb":11},{"team":"야스","name":"하니프","ip":"28.65","w":4,"l":4,"k":39,"bb":18},{"team":"야스","name":"양우용","ip":"0","w":0,"l":1,"k":0,"bb":6},{"team":"야스","name":"김진수","ip":"0.33","w":0,"l":0,"k":1,"bb":0},{"team":"비글스","name":"장선부","ip":"39.33","w":6,"l":4,"k":57,"bb":43},{"team":"비글스","name":"정병욱","ip":"18.33","w":2,"l":1,"k":24,"bb":30},{"team":"비글스","name":"조형민","ip":"3.33","w":0,"l":0,"k":3,"bb":9},{"team":"비글스","name":"이현식","ip":"5","w":1,"l":0,"k":7,"bb":6}]};
 
@@ -3566,11 +3665,12 @@
     var html = '<div class="season-pills">' + SEASONS.map(function(x){
       return '<button type="button" class="season-btn' + (x.id === s.id ? ' active' : '') + '" data-season="' + x.id + '">' + x.label + '</button>';
     }).join('') + '</div>';
-    html += '<div class="season-head"><h2>' + escapeHtml(s.title) + '</h2></div>';
+    html += '<div class="season-head season-banner"><div class="sb-text"><h2>' + escapeHtml(s.title) + '</h2><div class="sb-sub">BBL 시즌 기록실</div></div>' +
+      '<div class="sb-chars">' + charSvg('batter','orange') + charSvg('catcher','gray') + charSvg('pitcher','orange') + '</div></div>';
 
     // standings
     var st = seasonStandings(s);
-    html += '<div class="season-card"><h3>📊 팀 순위</h3><div class="table-wrap"><div class="table-scroll"><table class="season-table static-table"><thead>' +
+    html += '<div class="season-card"><h3 class="has-char"><span class="h3-char">' + charSvg('coach','orange') + '</span>팀 순위</h3><div class="table-wrap"><div class="table-scroll"><table class="season-table static-table"><thead>' +
       '<tr><th class="num">순위</th><th>팀</th><th>감독</th><th class="num">경기수</th><th class="num">승</th><th class="num">무</th><th class="num">패</th><th class="num">승률</th></tr></thead><tbody>' +
       st.map(function(r, i){
         return '<tr><td class="num"><span class="rank-badge' + (i === 0 ? ' r1' : '') + '">' + (i + 1) + '</span></td>' +
@@ -3590,7 +3690,7 @@
     var batRows = seasonBatterRows(s);
     var games = s.live ? getAvailableDates('batters').length : s.teamGames;
     var required = games * 1.5;
-    html += '<div class="season-card"><h3>⚾ 타자 기록</h3>';
+    html += '<div class="season-card"><h3 class="has-char"><span class="h3-char">' + charSvg('batter','gray') + '</span>타자 기록</h3>';
     if(!batRows.length){
       html += '<div class="roster-empty">등록된 타자 기록이 없습니다.</div>';
     } else {
@@ -3609,7 +3709,7 @@
     html += '</div>';
 
     // pitchers
-    html += '<div class="season-card"><h3>🔥 투수 기록</h3>';
+    html += '<div class="season-card"><h3 class="has-char"><span class="h3-char">' + charSvg('pitcher','orange') + '</span>투수 기록</h3>';
     var pitRows = seasonPitcherRows(s);
     if(!pitRows || !pitRows.length){
       html += '<div class="roster-empty">이 시즌의 투수 기록은 등록되어 있지 않습니다.</div>';
@@ -3659,6 +3759,7 @@
   renderLeagueLeaders();
   renderClubInfo();
   renderSeasons();
+  fillCharSlots();
 
   syncFromServer();
 
