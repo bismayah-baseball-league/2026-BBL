@@ -526,6 +526,7 @@
   .aw-winner{text-align:center; padding:40px 20px; margin:0 auto 20px; max-width:760px; border-radius:16px; background:linear-gradient(160deg,#1b3a5e,#27527f); color:#fff; box-shadow:0 8px 28px rgba(27,58,94,.28);}
   .aw-winner-title{font-size:20px; font-weight:700; color:#f0d98a; margin-bottom:14px;}
   .aw-winner-name{font-size:68px; font-weight:900; line-height:1.15; word-break:keep-all;}
+  .aw-winner-prize{display:inline-block; margin-top:22px; padding:12px 28px; border-radius:999px; background:#f0d98a; color:#1b3a5e; font-size:22px; font-weight:800;}
   .aw-winner-sub{font-size:16px; margin-top:12px; opacity:.85;}
   @media (max-width:800px){ .aw-winner-name{font-size:44px;} }
   .aw-single{max-width:420px; margin:0 auto 16px;}
@@ -3840,8 +3841,8 @@
   }
 
   var ELECTION_NOMINATION_ONLY = true;   // true: 후보 추천 화면만 표시 (투표·결과 화면은 숨김)
-  var ELECTION_EXCLUDED = ['고메즈', '루벨', '임란', '하니프', '닐로이', '박정현', '양우용', '유홍준', '이상훈', '이승호', '이현식', '정병욱', '조영필'];
-  var AWARD_EXCLUDED = ELECTION_EXCLUDED.concat(['백승원', '김대영']);   // 특별상 투표에서만 추가로 제외 (회장선출에는 포함)
+  var ELECTION_EXCLUDED = ['고메즈', '루벨', '임란', '하니프', '닐로이', '박정현', '양우용', '유홍준', '이상훈', '이승호', '이현식', '정병욱', '조영필', '김대영'];
+  var AWARD_EXCLUDED = ELECTION_EXCLUDED.concat(['백승원', '김대영', '민상규']);   // 특별상 투표에서만 추가로 제외 (회장선출에는 포함)
   function electionMembers(excl){
     var set = {}; excl = excl || ELECTION_EXCLUDED;
     function add(n){
@@ -4124,7 +4125,8 @@
       var st = electionTally(awards.votes[sa.id]), top = st.filter(function(x){ return x.count === st[0].count; });
       h += '<div class="aw-winner"><div class="aw-winner-title">🏆 ' + sa.name + ' 수상</div>' +
         (top.length ? '<div class="aw-winner-name">' + top.map(function(x){ return escapeHtml(x.name); }).join(' · ') + '</div>' +
-          '<div class="aw-winner-sub">' + (top.length > 1 ? '공동 수상 · ' : '') + st[0].count + '표</div>'
+          '<div class="aw-winner-sub">' + (top.length > 1 ? '공동 수상 · ' : '') + st[0].count + '표</div>' +
+          '<div class="aw-winner-prize">🎁 상품 : GS 상품권 2만 원</div>'
           : '<div class="aw-winner-sub">투표가 없어 수상자가 없습니다.</div>') + '</div>';
     });
     if(act){
