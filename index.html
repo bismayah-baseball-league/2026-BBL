@@ -4137,6 +4137,7 @@
     } else {
 
     }
+    if(!act && !isAdmin) h += '<div class="elec-card" style="text-align:center;">지금은 투표가 열려 있지 않습니다.<br>관리자가 다음 상을 열면 새로고침 후 투표해 주세요.</div>';
     if(isAdmin){
       h += '<div class="elec-actions" style="margin-bottom:16px;">' +
         AWARDS.map(function(a){
