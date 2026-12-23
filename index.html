@@ -523,6 +523,11 @@
   .elec-table{width:100%; margin-bottom:12px; font-size:13.5px;}
   .elec-table th{cursor:default;}
   .elec-cand-tag{display:inline-block; padding:2px 10px; border-radius:999px; background:var(--gold); color:#fff; font-size:12px;}
+  .aw-winner{text-align:center; padding:40px 20px; margin:0 auto 20px; max-width:760px; border-radius:16px; background:linear-gradient(160deg,#1b3a5e,#27527f); color:#fff; box-shadow:0 8px 28px rgba(27,58,94,.28);}
+  .aw-winner-title{font-size:20px; font-weight:700; color:#f0d98a; margin-bottom:14px;}
+  .aw-winner-name{font-size:68px; font-weight:900; line-height:1.15; word-break:keep-all;}
+  .aw-winner-sub{font-size:16px; margin-top:12px; opacity:.85;}
+  @media (max-width:800px){ .aw-winner-name{font-size:44px;} }
   .aw-single{max-width:420px; margin:0 auto 16px;}
   .aw-single .btn{width:100%;}
   .aw-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px;}
@@ -3836,7 +3841,7 @@
 
   var ELECTION_NOMINATION_ONLY = true;   // true: 후보 추천 화면만 표시 (투표·결과 화면은 숨김)
   var ELECTION_EXCLUDED = ['고메즈', '루벨', '임란', '하니프', '닐로이', '박정현', '양우용', '유홍준', '이상훈', '이승호', '이현식', '정병욱', '조영필'];
-  var AWARD_EXCLUDED = ELECTION_EXCLUDED.concat(['백승원']);   // 특별상 투표에서만 추가로 제외 (회장선출에는 포함)
+  var AWARD_EXCLUDED = ELECTION_EXCLUDED.concat(['백승원', '김대영']);   // 특별상 투표에서만 추가로 제외 (회장선출에는 포함)
   function electionMembers(excl){
     var set = {}; excl = excl || ELECTION_EXCLUDED;
     function add(n){
@@ -3924,6 +3929,8 @@
           (tally.length ? '<table class="elec-table"><thead><tr><th>순위</th><th>추천받은 회원</th><th class="num">추천 수</th><th></th></tr></thead><tbody>' +
             tally.map(function(t, i){ return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(t.name) + '</td><td class="num">' + t.count + '</td><td>' + (i < 2 ? '<b class="elec-cand-tag">후보</b>' : '') + '</td></tr>'; }).join('') +
             '</tbody></table>' + tieNote : '<div class="elec-help">아직 추천이 없습니다.</div>') +
+          (function(){ var no = members.filter(function(m){ return !election.nom[m]; });
+            return '<div class="elec-help"><b>아직 추천하지 않은 사람 (' + no.length + '명)</b>: ' + (no.length ? no.map(escapeHtml).join(', ') : '모두 추천했습니다') + '</div>'; })() +
           (tally.length ? '<div class="elec-help">추천 내역 (추천한 회원 → 추천받은 회원): ' + Object.keys(election.nom).sort(function(a, b){ return a.localeCompare(b, 'ko'); }).map(function(v){ return escapeHtml(v) + ' → ' + escapeHtml(election.nom[v]); }).join(' · ') + '</div>' : '') +
           '</div>';
       }
@@ -4081,7 +4088,7 @@
   ];
   var AWARD_META_KEY = 'kbo_election_award_meta';           // {active:'fan'|'xman'|'mvp'|''}
   function awardKey(id){ return 'kbo_election_award_' + id; } // 상별 {투표자: 이름}
-  var awards = { active:'fan', votes:{ fan:{}, xman:{}, mvp:{} }, loaded:false, error:false, busy:false };
+  var awards = { active:'fan', shown:'', votes:{ fan:{}, xman:{}, mvp:{} }, loaded:false, error:false, busy:false };
   var awardUI = { me:'', pick:'' };
   try{ awardUI.me = localStorage.getItem('kbo_award_me') || ''; }catch(e){}
   function awardById(id){ return AWARDS.filter(function(a){ return a.id === id; })[0]; }
@@ -4090,6 +4097,7 @@
     return Promise.all([remoteGetStrict(AWARD_META_KEY)].concat(AWARDS.map(function(a){ return remoteGetStrict(awardKey(a.id)); }))).then(function(r){
       var m = isPlainMap(r[0]) ? r[0] : {};
       awards.active = (typeof m.active === 'string') ? m.active : 'fan';
+      awards.shown = (typeof m.shown === 'string') ? m.shown : '';
       AWARDS.forEach(function(a, i){ awards.votes[a.id] = isPlainMap(r[i + 1]) ? r[i + 1] : {}; });
       awards.loaded = true; awards.error = false;
     }).catch(function(){ awards.error = true; });
@@ -4110,7 +4118,14 @@
       root.innerHTML = h; return;
     }
     if(awards.error) h += '<div class="elec-warn">서버 연결이 불안정합니다. 최신 상태가 아닐 수 있어요.</div>';
-    var act = awardById(awards.active);
+    var act = awardById(awards.active), shownA = awardById(awards.shown);
+    if(shownA && !act){
+      var st = electionTally(awards.votes[shownA.id]), top = st.filter(function(x){ return st.length && x.count === st[0].count; });
+      h += '<div class="aw-winner"><div class="aw-winner-title">🏆 ' + shownA.name + ' 수상</div>' +
+        (top.length ? '<div class="aw-winner-name">' + top.map(function(x){ return escapeHtml(x.name); }).join(' · ') + '</div>' +
+          '<div class="aw-winner-sub">' + (top.length > 1 ? '공동 수상 · ' : '') + st[0].count + '표</div>'
+          : '<div class="aw-winner-sub">투표가 없어 수상자가 없습니다.</div>') + '</div>';
+    }
     if(act){
       var prev = awardUI.me && awards.votes[act.id][awardUI.me];
       h += '<div class="aw-single"><div class="aw-card"><div class="aw-diamond"></div><div class="aw-name">' + act.name + '</div>' +
@@ -4127,7 +4142,8 @@
         AWARDS.map(function(a){
           return '<button type="button" class="btn' + (a.id === awards.active ? '' : ' btn-ghost') + '" data-awopen="' + a.id + '">' + a.name + (a.id === awards.active ? ' · 진행 중' : ' 열기') + '</button>';
         }).join('') +
-        '<button type="button" class="btn btn-ghost" data-awopen="">투표 닫기</button></div></div>';
+        (act ? '<button type="button" class="btn" data-awclose="1" style="background:#b3541e;border-color:#b3541e;">투표 종료 · 수상자 공개</button>' : '') +
+        (awards.shown && !act ? '<button type="button" class="btn btn-ghost" data-awhide="1">수상자 화면 닫기</button>' : '') + '</div></div>';
       h += AWARDS.map(function(a){
         var map = awards.votes[a.id], t = electionTally(map), n = Object.keys(map).length;
         return '<div class="elec-card elec-admin"><h3>' + a.name + ' 결과 (참여 ' + n + '명)</h3>' + (t.length ?
@@ -4135,6 +4151,8 @@
           t.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(x.name) + (i === 0 && (!t[1] || t[1].count < x.count) ? ' <b class="elec-cand-tag">1위</b>' : '') + '</td><td class="num">' + x.count + '</td></tr>'; }).join('') +
           '</tbody></table><div class="elec-help">투표 내역: ' + Object.keys(map).sort(function(x, y){ return x.localeCompare(y, 'ko'); }).map(function(v){ return escapeHtml(v) + ' → ' + escapeHtml(map[v]); }).join(' · ') + '</div>'
           : '<div class="elec-help">아직 투표가 없습니다.</div>') +
+          (function(){ var no = members.filter(function(m){ return !map[m]; });
+            return '<div class="elec-help"><b>아직 투표하지 않은 사람 (' + no.length + '명)</b>: ' + (no.length ? no.map(escapeHtml).join(', ') : '모두 투표했습니다') + '</div>'; })() +
           '<div class="elec-reset"><button type="button" class="btn btn-ghost" data-awreset="' + a.id + '">' + a.name + ' 투표 초기화</button></div></div>';
       }).join('');
     } else {
@@ -4175,8 +4193,20 @@
       if(btn.hasAttribute('data-awopen')){
         if(!ensureAdmin()) return;
         var id = btn.getAttribute('data-awopen'), a = awardById(id);
-        if(!confirm(a ? a.name + ' 투표를 여시겠어요? (다른 상 투표는 닫힙니다)' : '투표를 닫으시겠어요?')) return;
-        awardAction(function(){ return remotePut(AWARD_META_KEY, { active:id }).then(function(ok){ if(!ok) throw new Error('put'); }); });
+        if(!confirm(a.name + ' 투표를 여시겠어요? (진행 중인 다른 상은 닫히고, 수상자 화면은 사라집니다)')) return;
+        awardAction(function(){ return remotePut(AWARD_META_KEY, { active:id, shown:'' }).then(function(ok){ if(!ok) throw new Error('put'); }); });
+        return;
+      }
+      if(btn.hasAttribute('data-awclose')){
+        if(!ensureAdmin()) return;
+        var ca = awardById(awards.active); if(!ca) return;
+        if(!confirm(ca.name + ' 투표를 종료하고 수상자를 화면에 크게 공개할까요?')) return;
+        awardAction(function(){ return remotePut(AWARD_META_KEY, { active:'', shown:ca.id }).then(function(ok){ if(!ok) throw new Error('put'); }); });
+        return;
+      }
+      if(btn.hasAttribute('data-awhide')){
+        if(!ensureAdmin()) return;
+        awardAction(function(){ return remotePut(AWARD_META_KEY, { active:'', shown:'' }).then(function(ok){ if(!ok) throw new Error('put'); }); });
         return;
       }
       if(btn.hasAttribute('data-awreset')){
@@ -4191,8 +4221,8 @@
   setInterval(function(){
     if(state.activeTab !== 'awards' || awards.busy) return;
     var a = document.activeElement; if(a && /^aw-/.test(a.id || '')) return;
-    var before = JSON.stringify([awards.active, awards.votes]);
-    awardsLoad().then(function(){ if(before !== JSON.stringify([awards.active, awards.votes])) renderAwards(); });
+    var before = JSON.stringify([awards.active, awards.shown, awards.votes]);
+    awardsLoad().then(function(){ if(before !== JSON.stringify([awards.active, awards.shown, awards.votes])) renderAwards(); });
   }, 15000);
 
   // ---------- INIT ----------
