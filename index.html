@@ -523,6 +523,8 @@
   .elec-table{width:100%; margin-bottom:12px; font-size:13.5px;}
   .elec-table th{cursor:default;}
   .elec-cand-tag{display:inline-block; padding:2px 10px; border-radius:999px; background:var(--gold); color:#fff; font-size:12px;}
+  .aw-single{max-width:420px; margin:0 auto 16px;}
+  .aw-single .btn{width:100%;}
   .aw-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px;}
   .aw-card{background:#eaf0f8; border-radius:6px; padding:22px 18px 20px; text-align:center; display:flex; flex-direction:column; align-items:center;}
   .aw-diamond{width:34px; height:34px; background:#1b3a5e; transform:rotate(45deg); margin:14px 0 22px;}
@@ -3833,12 +3835,13 @@
   }
 
   var ELECTION_NOMINATION_ONLY = true;   // true: 후보 추천 화면만 표시 (투표·결과 화면은 숨김)
-  var ELECTION_EXCLUDED = ['고메즈', '루벨', '임란', '하니프', '닐로이'];
-  function electionMembers(){
-    var set = {};
+  var ELECTION_EXCLUDED = ['고메즈', '루벨', '임란', '하니프', '닐로이', '박정현', '양우용', '유홍준', '이상훈', '이승호', '이현식', '정병욱', '조영필'];
+  var AWARD_EXCLUDED = ELECTION_EXCLUDED.concat(['백승원']);   // 특별상 투표에서만 추가로 제외 (회장선출에는 포함)
+  function electionMembers(excl){
+    var set = {}; excl = excl || ELECTION_EXCLUDED;
     function add(n){
       n = String(n || '').replace(/\s*\(.*\)\s*$/, '').trim();
-      if(n && ELECTION_EXCLUDED.indexOf(n) === -1) set[n] = true;
+      if(n && excl.indexOf(n) === -1) set[n] = true;
     }
     aggregateRows('batters').forEach(function(r){ add(r.name); });
     aggregateRows('pitchers').forEach(function(r){ add(r.name); });
@@ -4070,66 +4073,70 @@
     });
   }, 15000);
 
-  // ================= 특별상 투표 =================
-  var AWARD_KEY = 'kbo_election_award';   // {투표자: {fan:이름, xman:이름, mvp:이름}}
+  // ================= 특별상 투표 (상마다 따로 진행) =================
   var AWARDS = [
     { id:'fan',  name:'선풍기상', desc:'헛스윙이나 삼진을 많이 당한 것처럼 보이는 선수', prize:'GS 상품권<br>2만 원' },
     { id:'xman', name:'X맨',     desc:'상대 팀 승리에 가장 크게 기여했다고 생각되는 선수', prize:'GS 상품권<br>2만 원' },
     { id:'mvp',  name:'입야구상', desc:'더그아웃 최고의 응원단장 (MVP 응원상)', prize:'GS 상품권<br>2만 원' }
   ];
-  var awards = { votes:{}, loaded:false, error:false, busy:false };
-  var awardUI = { me:'', fan:'', xman:'', mvp:'' };
+  var AWARD_META_KEY = 'kbo_election_award_meta';           // {active:'fan'|'xman'|'mvp'|''}
+  function awardKey(id){ return 'kbo_election_award_' + id; } // 상별 {투표자: 이름}
+  var awards = { active:'fan', votes:{ fan:{}, xman:{}, mvp:{} }, loaded:false, error:false, busy:false };
+  var awardUI = { me:'', pick:'' };
   try{ awardUI.me = localStorage.getItem('kbo_award_me') || ''; }catch(e){}
+  function awardById(id){ return AWARDS.filter(function(a){ return a.id === id; })[0]; }
 
   function awardsLoad(){
-    return remoteGetStrict(AWARD_KEY).then(function(r){
-      awards.votes = isPlainMap(r) ? r : {}; awards.loaded = true; awards.error = false;
+    return Promise.all([remoteGetStrict(AWARD_META_KEY)].concat(AWARDS.map(function(a){ return remoteGetStrict(awardKey(a.id)); }))).then(function(r){
+      var m = isPlainMap(r[0]) ? r[0] : {};
+      awards.active = (typeof m.active === 'string') ? m.active : 'fan';
+      AWARDS.forEach(function(a, i){ awards.votes[a.id] = isPlainMap(r[i + 1]) ? r[i + 1] : {}; });
+      awards.loaded = true; awards.error = false;
     }).catch(function(){ awards.error = true; });
   }
   function syncAwardUI(){
-    ['me'].concat(AWARDS.map(function(a){ return a.id; })).forEach(function(k){
-      if(document.getElementById('aw-' + k + '-sel')) awardUI[k] = readPerson('aw-' + k);
-    });
+    if(document.getElementById('aw-me-sel')) awardUI.me = readPerson('aw-me');
+    if(document.getElementById('aw-pick-sel')) awardUI.pick = readPerson('aw-pick');
     try{ localStorage.setItem('kbo_award_me', awardUI.me); }catch(e){}
   }
   function renderAwards(){
     var root = document.getElementById('awards-root'); if(!root) return;
-    var isAdmin = isAdminUnlocked(), members = electionMembers();
+    var isAdmin = isAdminUnlocked(), members = electionMembers(AWARD_EXCLUDED);
     var h = '<div class="elec-head"><div><h2>웃자고 드리는 특별상 투표</h2>' +
-      '<div class="elec-sub">내 이름을 고르고, 상마다 한 명씩 선택해 제출하세요. (본인 선택 불가 · 다시 제출하면 내 투표가 변경됩니다)</div></div>' +
+      '<div class="elec-sub">특별상은 한 개씩 차례로 투표합니다. 진행 중인 상에만 투표할 수 있어요. (본인 선택 불가 · 다시 제출하면 내 투표가 변경됩니다)</div></div>' +
       '<button type="button" class="btn btn-ghost" id="aw-refresh">새로고침</button></div>';
     if(!awards.loaded){
       h += '<div class="elec-card">' + (awards.error ? '서버에 연결하지 못했습니다. 잠시 후 새로고침을 눌러주세요.' : '불러오는 중…') + '</div>';
       root.innerHTML = h; return;
     }
     if(awards.error) h += '<div class="elec-warn">서버 연결이 불안정합니다. 최신 상태가 아닐 수 있어요.</div>';
-    var mine = awardUI.me && awards.votes[awardUI.me];
-    h += '<div class="elec-card"><h3>투표하기</h3>' + personPickerHtml('aw-me', '내 이름', awardUI.me, members) + '</div>';
-    h += '<div class="aw-grid">' + AWARDS.map(function(a){
-      var prev = mine && mine[a.id];
-      return '<div class="aw-card"><div class="aw-diamond"></div><div class="aw-name">' + a.name + '</div>' +
-        '<div class="aw-desc">' + a.desc + '</div><div class="aw-prize">' + a.prize + '</div>' +
-        personPickerHtml('aw-' + a.id, '투표할 선수', awardUI[a.id], members) +
-        (prev ? '<div class="aw-mine">내 이전 선택: ' + escapeHtml(prev) + '</div>' : '') + '</div>';
-    }).join('') + '</div>';
-    h += '<div class="elec-actions"><button type="button" class="btn" id="aw-submit">투표 제출</button></div>';
-    h += '<div class="elec-count">' + (awardUI.me && mine ? '✔ ' + escapeHtml(awardUI.me) + '님의 투표가 제출되어 있습니다.' : '') + '</div>';
+    var act = awardById(awards.active);
+    if(act){
+      var prev = awardUI.me && awards.votes[act.id][awardUI.me];
+      h += '<div class="aw-single"><div class="aw-card"><div class="aw-diamond"></div><div class="aw-name">' + act.name + '</div>' +
+        '<div class="aw-desc">' + act.desc + '</div><div class="aw-prize">' + act.prize + '</div>' +
+        personPickerHtml('aw-me', '내 이름', awardUI.me, members) +
+        '<div style="height:12px"></div>' + personPickerHtml('aw-pick', '투표할 선수', awardUI.pick, members) +
+        '<button type="button" class="btn" id="aw-submit" style="margin-top:6px;">' + act.name + ' 투표 제출</button>' +
+        (prev ? '<div class="aw-mine">✔ 투표 완료 · 내 선택: ' + escapeHtml(prev) + '</div>' : '') + '</div></div>';
+    } else {
+      h += '<div class="elec-card"><h3>진행 중인 투표가 없습니다</h3><p class="elec-help">다음 상의 투표가 열리면 이곳에서 투표할 수 있어요.</p></div>';
+    }
     if(isAdmin){
-      var voters = Object.keys(awards.votes);
-      h += '<div class="elec-card elec-admin"><h3>관리자 · 투표 현황 (참여 ' + voters.length + '명)</h3>' +
+      h += '<div class="elec-card elec-admin"><h3>관리자 · 진행 관리</h3><p class="elec-help">투표할 상을 한 개씩 열어 주세요. 열려 있는 상만 회원에게 보입니다.</p><div class="elec-actions">' +
         AWARDS.map(function(a){
-          var map = {}; voters.forEach(function(v){ if(awards.votes[v] && awards.votes[v][a.id]) map[v] = awards.votes[v][a.id]; });
-          var t = electionTally(map);
-          return '<h4 style="margin:14px 0 6px;">' + a.name + '</h4>' + (t.length ?
-            '<table class="elec-table"><thead><tr><th>순위</th><th>선수</th><th class="num">득표</th></tr></thead><tbody>' +
-            t.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(x.name) + (i === 0 && (!t[1] || t[1].count < x.count) ? ' <b class="elec-cand-tag">1위</b>' : '') + '</td><td class="num">' + x.count + '</td></tr>'; }).join('') +
-            '</tbody></table>' : '<div class="elec-help">아직 투표가 없습니다.</div>');
+          return '<button type="button" class="btn' + (a.id === awards.active ? '' : ' btn-ghost') + '" data-awopen="' + a.id + '">' + a.name + (a.id === awards.active ? ' · 진행 중' : ' 열기') + '</button>';
         }).join('') +
-        (voters.length ? '<div class="elec-help">투표 내역: ' + voters.sort(function(a, b){ return a.localeCompare(b, 'ko'); }).map(function(v){
-          var x = awards.votes[v] || {};
-          return escapeHtml(v) + ' (' + AWARDS.map(function(a){ return a.name + ' ' + escapeHtml(x[a.id] || '-'); }).join(', ') + ')';
-        }).join(' · ') + '</div>' : '') +
-        '<div class="elec-reset"><button type="button" class="btn btn-ghost" id="aw-reset">투표 전체 초기화</button></div></div>';
+        '<button type="button" class="btn btn-ghost" data-awopen="">투표 닫기</button></div></div>';
+      h += AWARDS.map(function(a){
+        var map = awards.votes[a.id], t = electionTally(map), n = Object.keys(map).length;
+        return '<div class="elec-card elec-admin"><h3>' + a.name + ' 결과 (참여 ' + n + '명)</h3>' + (t.length ?
+          '<table class="elec-table"><thead><tr><th>순위</th><th>선수</th><th class="num">득표</th></tr></thead><tbody>' +
+          t.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(x.name) + (i === 0 && (!t[1] || t[1].count < x.count) ? ' <b class="elec-cand-tag">1위</b>' : '') + '</td><td class="num">' + x.count + '</td></tr>'; }).join('') +
+          '</tbody></table><div class="elec-help">투표 내역: ' + Object.keys(map).sort(function(x, y){ return x.localeCompare(y, 'ko'); }).map(function(v){ return escapeHtml(v) + ' → ' + escapeHtml(map[v]); }).join(' · ') + '</div>'
+          : '<div class="elec-help">아직 투표가 없습니다.</div>') +
+          '<div class="elec-reset"><button type="button" class="btn btn-ghost" data-awreset="' + a.id + '">' + a.name + ' 투표 초기화</button></div></div>';
+      }).join('');
     } else {
       h += '<p class="elec-help">투표 결과는 관리자만 볼 수 있습니다.</p>';
     }
@@ -4156,28 +4163,27 @@
       syncAwardUI();
       if(btn.id === 'aw-refresh'){ awardsLoad().then(renderAwards); return; }
       if(btn.id === 'aw-submit'){
-        var me = awardUI.me;
+        var act = awardById(awards.active), me = awardUI.me, pick = awardUI.pick;
+        if(!act){ alert('진행 중인 투표가 없습니다.'); return; }
         if(!me){ alert('먼저 내 이름을 선택해 주세요.'); return; }
-        if(ELECTION_EXCLUDED.indexOf(me) !== -1){ alert('선택할 수 없는 이름입니다.'); return; }
-        var val = {}, n = 0, bad = '';
-        AWARDS.forEach(function(a){
-          var v = awardUI[a.id];
-          if(v){
-            if(v === me) bad = '본인에게는 투표할 수 없습니다. (' + a.name + ')';
-            if(ELECTION_EXCLUDED.indexOf(v) !== -1) bad = '선택할 수 없는 이름입니다. (' + a.name + ')';
-            val[a.id] = v; n++;
-          }
-        });
-        if(bad){ alert(bad); return; }
-        if(!n){ alert('투표할 선수를 한 명 이상 선택해 주세요.'); return; }
-        if(n < AWARDS.length && !confirm('선택하지 않은 상이 있습니다. 이대로 제출할까요?')) return;
-        awardAction(function(){ return electionWrite(AWARD_KEY, me, val).then(function(){ alert('투표가 기록되었습니다.'); }); });
+        if(!pick){ alert('투표할 선수를 선택해 주세요.'); return; }
+        if(AWARD_EXCLUDED.indexOf(me) !== -1 || AWARD_EXCLUDED.indexOf(pick) !== -1){ alert('선택할 수 없는 이름입니다.'); return; }
+        if(me === pick){ alert('본인에게는 투표할 수 없습니다.'); return; }
+        awardAction(function(){ return electionWrite(awardKey(act.id), me, pick).then(function(){ alert(act.name + ' 투표가 기록되었습니다.'); awardUI.pick = ''; }); });
         return;
       }
-      if(btn.id === 'aw-reset'){
+      if(btn.hasAttribute('data-awopen')){
         if(!ensureAdmin()) return;
-        if(!confirm('특별상 투표 기록을 모두 삭제할까요?')) return;
-        awardAction(function(){ return remotePut(AWARD_KEY, {}).then(function(ok){ if(!ok) throw new Error('put'); }); });
+        var id = btn.getAttribute('data-awopen'), a = awardById(id);
+        if(!confirm(a ? a.name + ' 투표를 여시겠어요? (다른 상 투표는 닫힙니다)' : '투표를 닫으시겠어요?')) return;
+        awardAction(function(){ return remotePut(AWARD_META_KEY, { active:id }).then(function(ok){ if(!ok) throw new Error('put'); }); });
+        return;
+      }
+      if(btn.hasAttribute('data-awreset')){
+        if(!ensureAdmin()) return;
+        var rid = btn.getAttribute('data-awreset'), ra = awardById(rid);
+        if(!confirm(ra.name + ' 투표 기록을 모두 삭제할까요?')) return;
+        awardAction(function(){ return remotePut(awardKey(rid), {}).then(function(ok){ if(!ok) throw new Error('put'); }); });
       }
     });
   })();
@@ -4185,8 +4191,8 @@
   setInterval(function(){
     if(state.activeTab !== 'awards' || awards.busy) return;
     var a = document.activeElement; if(a && /^aw-/.test(a.id || '')) return;
-    var before = JSON.stringify(awards.votes);
-    awardsLoad().then(function(){ if(before !== JSON.stringify(awards.votes)) renderAwards(); });
+    var before = JSON.stringify([awards.active, awards.votes]);
+    awardsLoad().then(function(){ if(before !== JSON.stringify([awards.active, awards.votes])) renderAwards(); });
   }, 15000);
 
   // ---------- INIT ----------
