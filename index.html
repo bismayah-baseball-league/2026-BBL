@@ -529,6 +529,12 @@
   .aw-winner-prize{display:inline-block; margin-top:22px; padding:12px 28px; border-radius:999px; background:#f0d98a; color:#1b3a5e; font-size:22px; font-weight:800;}
   .aw-winner-sub{font-size:16px; margin-top:12px; opacity:.85;}
   @media (max-width:800px){ .aw-winner-name{font-size:44px;} }
+  .cand-big-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; margin:0 auto 8px; max-width:900px;}
+  .cand-big{text-align:center; padding:40px 16px; border-radius:16px; background:linear-gradient(160deg,#1b3a5e,#27527f); color:#fff; box-shadow:0 8px 28px rgba(27,58,94,.28);}
+  .cand-big-no{font-size:26px; font-weight:800; color:#f0d98a; margin-bottom:14px;}
+  .cand-big-name{font-size:64px; font-weight:900; line-height:1.15; word-break:keep-all;}
+  .cand-big-title{text-align:center; font-size:15px; font-weight:700; color:var(--ink-soft); margin:10px 0 22px;}
+  @media (max-width:800px){ .cand-big-name{font-size:42px;} }
   .aw-single{max-width:420px; margin:0 auto 16px;}
   .aw-single .btn{width:100%;}
   .aw-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px;}
@@ -3913,6 +3919,11 @@
 
     var nomCount = Object.keys(election.nom).length, voteCount = Object.keys(election.vote).length;
 
+    if(isAdmin && meta.candShown && meta.candidates && meta.candidates.length){
+      h += '<div class="cand-big-grid">' + meta.candidates.map(function(n, i){
+        return '<div class="cand-big"><div class="cand-big-no">기호 ' + (i + 1) + '번</div><div class="cand-big-name">' + escapeHtml(n) + '</div></div>';
+      }).join('') + '</div><div class="cand-big-title">회장 후보</div>';
+    }
     if(phase === 'nominate'){
       var myPrev = electionUI.me && election.nom[electionUI.me];
       h += '<div class="elec-card"><h3>후보 추천</h3>' +
@@ -3932,6 +3943,9 @@
             '</tbody></table>' + tieNote : '<div class="elec-help">아직 추천이 없습니다.</div>') +
           (function(){ var no = members.filter(function(m){ return !election.nom[m]; });
             return '<div class="elec-help"><b>아직 추천하지 않은 사람 (' + no.length + '명)</b>: ' + (no.length ? no.map(escapeHtml).join(', ') : '모두 추천했습니다') + '</div>'; })() +
+          '<div class="elec-actions" style="margin:6px 0 12px;">' + (meta.candShown
+            ? '<button type="button" class="btn btn-ghost" id="el-cand-hide">후보 화면 닫기</button>'
+            : '<button type="button" class="btn" id="el-cand-show" style="background:#b3541e;border-color:#b3541e;">추천 완료 · 후보 공개</button>') + '</div>' +
           (tally.length ? '<div class="elec-help">추천 내역 (추천한 회원 → 추천받은 회원): ' + Object.keys(election.nom).sort(function(a, b){ return a.localeCompare(b, 'ko'); }).map(function(v){ return escapeHtml(v) + ' → ' + escapeHtml(election.nom[v]); }).join(' · ') + '</div>' : '') +
           '</div>';
       }
@@ -4030,6 +4044,20 @@
         var cand = btn.dataset.cand;
         if(!confirm(me2 + '님, "' + cand + '" 후보에게 투표할까요?')) return;
         electionAction(function(){ return electionWrite(ELECTION_KEYS.vote, me2, cand).then(function(){ alert('투표가 기록되었습니다.'); }); });
+        return;
+      }
+      if(btn.id === 'el-cand-show'){
+        if(!ensureAdmin()) return;
+        var tl = electionTally(election.nom);
+        if(tl.length < 2){ alert('후보 2명 이상이 추천되어야 합니다.'); return; }
+        var cands = tl.filter(function(x){ return x.count >= tl[1].count; }).map(function(x){ return x.name; });
+        if(!confirm('추천을 완료하고 후보를 공개할까요?\n' + cands.map(function(n, i){ return '기호 ' + (i + 1) + '번 ' + n; }).join('\n') + (cands.length > 2 ? '\n(2위 동점자가 있어 ' + cands.length + '명이 표시됩니다)' : ''))) return;
+        electionAction(function(){ return electionSaveMeta({ candShown:true, candidates:cands }); });
+        return;
+      }
+      if(btn.id === 'el-cand-hide'){
+        if(!ensureAdmin()) return;
+        electionAction(function(){ return electionSaveMeta({ candShown:false }); });
         return;
       }
       // 관리자 동작
