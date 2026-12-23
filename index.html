@@ -4128,39 +4128,34 @@
           : '<div class="aw-winner-sub">투표가 없어 수상자가 없습니다.</div>') + '</div>';
     });
     if(act){
-      var prev = awardUI.me && awards.votes[act.id][awardUI.me];
       h += '<div class="aw-single"><div class="aw-card"><div class="aw-diamond"></div><div class="aw-name">' + act.name + '</div>' +
         '<div class="aw-desc">' + act.desc + '</div><div class="aw-prize">' + act.prize + '</div>' +
         personPickerHtml('aw-me', '내 이름', awardUI.me, members) +
         '<div style="height:12px"></div>' + personPickerHtml('aw-pick', '투표할 선수', awardUI.pick, members) +
         '<button type="button" class="btn" id="aw-submit" style="margin-top:6px;">' + act.name + ' 투표 제출</button>' +
-        (prev ? '<div class="aw-mine">✔ 투표 완료 · 내 선택: ' + escapeHtml(prev) + '</div>' : '') + '</div></div>';
+'</div></div>';
     } else {
-      h += '<div class="elec-card"><h3>진행 중인 투표가 없습니다</h3><p class="elec-help">다음 상의 투표가 열리면 이곳에서 투표할 수 있어요.</p></div>';
+
     }
     if(isAdmin){
-      h += '<div class="elec-card elec-admin"><h3>관리자 · 진행 관리</h3><p class="elec-help">투표할 상을 한 개씩 열어 주세요. 열려 있는 상만 회원에게 보입니다. 투표 종료와 수상자 공개는 아래 각 상의 결과 카드에서 상별로 누르세요. (수상자는 관리자 화면에만 크게 표시됩니다)</p><div class="elec-actions">' +
+      h += '<div class="elec-actions" style="margin-bottom:16px;">' +
         AWARDS.map(function(a){
           return '<button type="button" class="btn' + (a.id === awards.active ? '' : ' btn-ghost') + '" data-awopen="' + a.id + '">' + a.name + (a.id === awards.active ? ' · 진행 중' : ' 열기') + '</button>';
         }).join('') +
-        '</div></div>';
+        '</div>';
       h += AWARDS.map(function(a){
         var map = awards.votes[a.id], t = electionTally(map), n = Object.keys(map).length;
         return '<div class="elec-card elec-admin"><h3>' + a.name + ' 결과 (참여 ' + n + '명)</h3>' + (t.length ?
           '<table class="elec-table"><thead><tr><th>순위</th><th>선수</th><th class="num">득표</th></tr></thead><tbody>' +
           t.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(x.name) + (i === 0 && (!t[1] || t[1].count < x.count) ? ' <b class="elec-cand-tag">1위</b>' : '') + '</td><td class="num">' + x.count + '</td></tr>'; }).join('') +
-          '</tbody></table><div class="elec-help">투표 내역: ' + Object.keys(map).sort(function(x, y){ return x.localeCompare(y, 'ko'); }).map(function(v){ return escapeHtml(v) + ' → ' + escapeHtml(map[v]); }).join(' · ') + '</div>'
+          '</tbody></table>'
           : '<div class="elec-help">아직 투표가 없습니다.</div>') +
-          (function(){ var no = members.filter(function(m){ return !map[m]; });
-            return '<div class="elec-help"><b>아직 투표하지 않은 사람 (' + no.length + '명)</b>: ' + (no.length ? no.map(escapeHtml).join(', ') : '모두 투표했습니다') + '</div>'; })() +
           '<div class="elec-actions" style="margin-top:10px;">' +
           (awards.revealed.indexOf(a.id) !== -1
             ? '<span class="elec-ok" style="margin:0 8px 0 0;">✔ 수상자 공개 중</span><button type="button" class="btn btn-ghost" data-awhide="' + a.id + '">수상자 화면 닫기</button>'
             : '<button type="button" class="btn" data-awclose="' + a.id + '" style="background:#b3541e;border-color:#b3541e;">' + a.name + ' 투표 종료 · 수상자 공개</button>') +
           '</div><div class="elec-reset"><button type="button" class="btn btn-ghost" data-awreset="' + a.id + '">' + a.name + ' 투표 초기화</button></div></div>';
       }).join('');
-    } else {
-      h += '<p class="elec-help">투표 결과는 관리자만 볼 수 있습니다.</p>';
     }
     root.innerHTML = h;
   }
@@ -4210,7 +4205,7 @@
         if(!ensureAdmin()) return;
         var cid = btn.getAttribute('data-awclose'), ca = awardById(cid);
         if(!confirm(ca.name + ' 투표를 종료하고 수상자를 화면에 크게 공개할까요?')) return;
-        saveMeta({ active:(awards.active === cid ? '' : awards.active), revealed:awards.revealed.filter(function(x){ return x !== cid; }).concat([cid]) });
+        saveMeta({ active:(awards.active === cid ? '' : awards.active), revealed:[cid] });   // 수상자 화면은 한 번에 한 상만 표시
         return;
       }
       if(btn.hasAttribute('data-awhide')){
