@@ -523,6 +523,15 @@
   .elec-table{width:100%; margin-bottom:12px; font-size:13.5px;}
   .elec-table th{cursor:default;}
   .elec-cand-tag{display:inline-block; padding:2px 10px; border-radius:999px; background:var(--gold); color:#fff; font-size:12px;}
+  .aw-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px;}
+  .aw-card{background:#eaf0f8; border-radius:6px; padding:22px 18px 20px; text-align:center; display:flex; flex-direction:column; align-items:center;}
+  .aw-diamond{width:34px; height:34px; background:#1b3a5e; transform:rotate(45deg); margin:14px 0 22px;}
+  .aw-name{font-size:26px; font-weight:800; color:#1b3a5e; margin-bottom:12px;}
+  .aw-desc{font-size:13.5px; color:#5b6572; line-height:1.7; min-height:48px; margin-bottom:14px;}
+  .aw-prize{font-size:15px; font-weight:800; color:#1b3a5e; line-height:1.5; margin-bottom:14px;}
+  .aw-card .elec-field{width:100%; max-width:none; margin-bottom:0; text-align:left;}
+  .aw-mine{font-size:12px; color:var(--gold-deep); font-weight:700; margin-top:8px;}
+  @media (max-width:800px){ .aw-grid{grid-template-columns:1fr;} }
   .cand-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;}
   .cand-card{background:var(--bg-soft); border:2px solid var(--line); border-radius:14px; padding:24px 12px; text-align:center; cursor:pointer; transition:all .15s;}
   .cand-card:hover{border-color:var(--gold); transform:translateY(-2px);}
@@ -807,6 +816,7 @@
 
 
 <nav class="tabbar">
+  <button class="tab-btn" data-tab="awards">특별상 투표</button>
   <button class="tab-btn" data-tab="election">회장선출</button>
   <button class="tab-btn active" data-tab="schedule">홈</button>
   <button class="tab-btn" data-tab="roster">선수명단</button>
@@ -968,6 +978,12 @@
         <div>‘+ 기록 추가’로 첫 기록을 올리거나, ‘전체 기록 작성’ 또는 ‘일자별 기록 추가’로 표를 한 번에 가져오세요.</div>
       </div>
     </div>
+  </section>
+
+  <!-- AWARDS (특별상 투표) -->
+  <section class="panel" id="panel-awards">
+    <div class="season-banner page-banner"><div class="sb-chars" data-tile="election"></div></div>
+    <div id="awards-root"></div>
   </section>
 
   <!-- ELECTION (임시) -->
@@ -1428,6 +1444,7 @@
       if(state.activeTab === 'lineups' && typeof renderLineups === 'function') renderLineups();
       if(state.activeTab === 'seasons' && typeof renderSeasons === 'function') renderSeasons();
       if(state.activeTab === 'election' && typeof showElection === 'function') showElection();
+      if(state.activeTab === 'awards' && typeof showAwards === 'function') showAwards();
     });
   });
 
@@ -3807,7 +3824,7 @@
           return remoteGetStrict(key);
         });
       }).then(function(after){
-        if(isPlainMap(after) && after[voter] === value) return after;
+        if(isPlainMap(after) && JSON.stringify(after[voter]) === JSON.stringify(value)) return after;
         if(tries < 4) return new Promise(function(res){ setTimeout(res, 300 + Math.random()*500); }).then(attempt);
         throw new Error('verify');
       });
@@ -4051,6 +4068,125 @@
     electionLoad().then(function(){
       if(before !== JSON.stringify([election.meta, election.nom, election.vote])) renderElection();
     });
+  }, 15000);
+
+  // ================= 특별상 투표 =================
+  var AWARD_KEY = 'kbo_election_award';   // {투표자: {fan:이름, xman:이름, mvp:이름}}
+  var AWARDS = [
+    { id:'fan',  name:'선풍기상', desc:'헛스윙이나 삼진을 많이 당한 것처럼 보이는 선수', prize:'GS 상품권<br>2만 원' },
+    { id:'xman', name:'X맨',     desc:'상대 팀 승리에 가장 크게 기여했다고 생각되는 선수', prize:'GS 상품권<br>2만 원' },
+    { id:'mvp',  name:'입야구상', desc:'더그아웃 최고의 응원단장 (MVP 응원상)', prize:'GS 상품권<br>2만 원' }
+  ];
+  var awards = { votes:{}, loaded:false, error:false, busy:false };
+  var awardUI = { me:'', fan:'', xman:'', mvp:'' };
+  try{ awardUI.me = localStorage.getItem('kbo_award_me') || ''; }catch(e){}
+
+  function awardsLoad(){
+    return remoteGetStrict(AWARD_KEY).then(function(r){
+      awards.votes = isPlainMap(r) ? r : {}; awards.loaded = true; awards.error = false;
+    }).catch(function(){ awards.error = true; });
+  }
+  function syncAwardUI(){
+    ['me'].concat(AWARDS.map(function(a){ return a.id; })).forEach(function(k){
+      if(document.getElementById('aw-' + k + '-sel')) awardUI[k] = readPerson('aw-' + k);
+    });
+    try{ localStorage.setItem('kbo_award_me', awardUI.me); }catch(e){}
+  }
+  function renderAwards(){
+    var root = document.getElementById('awards-root'); if(!root) return;
+    var isAdmin = isAdminUnlocked(), members = electionMembers();
+    var h = '<div class="elec-head"><div><h2>웃자고 드리는 특별상 투표</h2>' +
+      '<div class="elec-sub">내 이름을 고르고, 상마다 한 명씩 선택해 제출하세요. (본인 선택 불가 · 다시 제출하면 내 투표가 변경됩니다)</div></div>' +
+      '<button type="button" class="btn btn-ghost" id="aw-refresh">새로고침</button></div>';
+    if(!awards.loaded){
+      h += '<div class="elec-card">' + (awards.error ? '서버에 연결하지 못했습니다. 잠시 후 새로고침을 눌러주세요.' : '불러오는 중…') + '</div>';
+      root.innerHTML = h; return;
+    }
+    if(awards.error) h += '<div class="elec-warn">서버 연결이 불안정합니다. 최신 상태가 아닐 수 있어요.</div>';
+    var mine = awardUI.me && awards.votes[awardUI.me];
+    h += '<div class="elec-card"><h3>투표하기</h3>' + personPickerHtml('aw-me', '내 이름', awardUI.me, members) + '</div>';
+    h += '<div class="aw-grid">' + AWARDS.map(function(a){
+      var prev = mine && mine[a.id];
+      return '<div class="aw-card"><div class="aw-diamond"></div><div class="aw-name">' + a.name + '</div>' +
+        '<div class="aw-desc">' + a.desc + '</div><div class="aw-prize">' + a.prize + '</div>' +
+        personPickerHtml('aw-' + a.id, '투표할 선수', awardUI[a.id], members) +
+        (prev ? '<div class="aw-mine">내 이전 선택: ' + escapeHtml(prev) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+    h += '<div class="elec-actions"><button type="button" class="btn" id="aw-submit">투표 제출</button></div>';
+    h += '<div class="elec-count">' + (awardUI.me && mine ? '✔ ' + escapeHtml(awardUI.me) + '님의 투표가 제출되어 있습니다.' : '') + '</div>';
+    if(isAdmin){
+      var voters = Object.keys(awards.votes);
+      h += '<div class="elec-card elec-admin"><h3>관리자 · 투표 현황 (참여 ' + voters.length + '명)</h3>' +
+        AWARDS.map(function(a){
+          var map = {}; voters.forEach(function(v){ if(awards.votes[v] && awards.votes[v][a.id]) map[v] = awards.votes[v][a.id]; });
+          var t = electionTally(map);
+          return '<h4 style="margin:14px 0 6px;">' + a.name + '</h4>' + (t.length ?
+            '<table class="elec-table"><thead><tr><th>순위</th><th>선수</th><th class="num">득표</th></tr></thead><tbody>' +
+            t.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(x.name) + (i === 0 && (!t[1] || t[1].count < x.count) ? ' <b class="elec-cand-tag">1위</b>' : '') + '</td><td class="num">' + x.count + '</td></tr>'; }).join('') +
+            '</tbody></table>' : '<div class="elec-help">아직 투표가 없습니다.</div>');
+        }).join('') +
+        (voters.length ? '<div class="elec-help">투표 내역: ' + voters.sort(function(a, b){ return a.localeCompare(b, 'ko'); }).map(function(v){
+          var x = awards.votes[v] || {};
+          return escapeHtml(v) + ' (' + AWARDS.map(function(a){ return a.name + ' ' + escapeHtml(x[a.id] || '-'); }).join(', ') + ')';
+        }).join(' · ') + '</div>' : '') +
+        '<div class="elec-reset"><button type="button" class="btn btn-ghost" id="aw-reset">투표 전체 초기화</button></div></div>';
+    } else {
+      h += '<p class="elec-help">투표 결과는 관리자만 볼 수 있습니다.</p>';
+    }
+    root.innerHTML = h;
+  }
+  function awardAction(fn){
+    if(awards.busy) return; awards.busy = true;
+    Promise.resolve().then(fn).catch(function(){ alert('서버 저장에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.'); })
+      .then(function(){ awards.busy = false; return awardsLoad(); }).then(renderAwards);
+  }
+  (function wireAwards(){
+    var root = document.getElementById('awards-root'); if(!root) return;
+    root.addEventListener('change', function(e){
+      var t = e.target;
+      if(t.id && /-sel$/.test(t.id)){
+        var txt = document.getElementById(t.id.replace(/-sel$/, '-txt'));
+        if(txt) txt.style.display = t.value === '__other__' ? 'block' : 'none';
+        syncAwardUI();
+      }
+    });
+    root.addEventListener('input', function(e){ if(e.target.id && /-txt$/.test(e.target.id)) syncAwardUI(); });
+    root.addEventListener('click', function(e){
+      var btn = e.target.closest('button'); if(!btn) return;
+      syncAwardUI();
+      if(btn.id === 'aw-refresh'){ awardsLoad().then(renderAwards); return; }
+      if(btn.id === 'aw-submit'){
+        var me = awardUI.me;
+        if(!me){ alert('먼저 내 이름을 선택해 주세요.'); return; }
+        if(ELECTION_EXCLUDED.indexOf(me) !== -1){ alert('선택할 수 없는 이름입니다.'); return; }
+        var val = {}, n = 0, bad = '';
+        AWARDS.forEach(function(a){
+          var v = awardUI[a.id];
+          if(v){
+            if(v === me) bad = '본인에게는 투표할 수 없습니다. (' + a.name + ')';
+            if(ELECTION_EXCLUDED.indexOf(v) !== -1) bad = '선택할 수 없는 이름입니다. (' + a.name + ')';
+            val[a.id] = v; n++;
+          }
+        });
+        if(bad){ alert(bad); return; }
+        if(!n){ alert('투표할 선수를 한 명 이상 선택해 주세요.'); return; }
+        if(n < AWARDS.length && !confirm('선택하지 않은 상이 있습니다. 이대로 제출할까요?')) return;
+        awardAction(function(){ return electionWrite(AWARD_KEY, me, val).then(function(){ alert('투표가 기록되었습니다.'); }); });
+        return;
+      }
+      if(btn.id === 'aw-reset'){
+        if(!ensureAdmin()) return;
+        if(!confirm('특별상 투표 기록을 모두 삭제할까요?')) return;
+        awardAction(function(){ return remotePut(AWARD_KEY, {}).then(function(ok){ if(!ok) throw new Error('put'); }); });
+      }
+    });
+  })();
+  function showAwards(){ renderAwards(); awardsLoad().then(renderAwards); }
+  setInterval(function(){
+    if(state.activeTab !== 'awards' || awards.busy) return;
+    var a = document.activeElement; if(a && /^aw-/.test(a.id || '')) return;
+    var before = JSON.stringify(awards.votes);
+    awardsLoad().then(function(){ if(before !== JSON.stringify(awards.votes)) renderAwards(); });
   }, 15000);
 
   // ---------- INIT ----------
