@@ -535,6 +535,23 @@
   .cand-big-name{font-size:64px; font-weight:900; line-height:1.15; word-break:keep-all;}
   .cand-big-title{text-align:center; font-size:15px; font-weight:700; color:var(--ink-soft); margin:10px 0 22px;}
   @media (max-width:800px){ .cand-big-name{font-size:42px;} }
+  .lk-pool{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  .lk-chip{padding:6px 14px; border-radius:999px; background:var(--bg-soft); border:1px solid var(--line); font-size:14px; font-weight:700;}
+  .lk-chip.out{text-decoration:line-through; opacity:.45;}
+  .lk-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; margin-bottom:16px;}
+  .lk-card{background:#eaf0f8; border-radius:8px; padding:24px 20px; text-align:center;}
+  .lk-diamond{width:34px; height:34px; background:#c00000; transform:rotate(45deg); margin:12px auto 22px;}
+  .lk-name{font-size:28px; font-weight:800; color:#1b3a5e; margin-bottom:6px;}
+  .lk-sub{font-size:14px; color:#5b6572; margin-bottom:10px;}
+  .lk-prize{font-size:16px; font-weight:800; color:#c00000; margin-bottom:16px;}
+  .lk-stage{min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; margin-bottom:12px;}
+  .lk-draw-no{font-size:15px; font-weight:700; color:#5b6572; margin-bottom:6px;}
+  .lk-draw-name{font-size:54px; font-weight:900; color:#1b3a5e; line-height:1.15; word-break:keep-all;}
+  .lk-draw-name.win{color:#c00000; font-size:64px;}
+  .lk-win-tag{margin-top:8px; font-size:20px; font-weight:800; color:#c00000;}
+  .lk-prev{font-size:13px; color:#7b8490; margin-top:10px;}
+  .lk-card .btn{width:100%; font-size:18px; padding:14px;}
+  @media (max-width:800px){ .lk-draw-name{font-size:40px;} .lk-draw-name.win{font-size:48px;} }
   .aw-single{max-width:420px; margin:0 auto 16px;}
   .aw-single .btn{width:100%;}
   .aw-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px;}
@@ -831,6 +848,7 @@
 
 <nav class="tabbar">
   <button class="tab-btn" data-tab="awards">특별상 투표</button>
+  <button class="tab-btn" data-tab="lucky">행운상</button>
   <button class="tab-btn" data-tab="election">회장선출</button>
   <button class="tab-btn active" data-tab="schedule">홈</button>
   <button class="tab-btn" data-tab="roster">선수명단</button>
@@ -998,6 +1016,12 @@
   <section class="panel" id="panel-awards">
     <div class="season-banner page-banner"><div class="sb-chars" data-tile="election"></div></div>
     <div id="awards-root"></div>
+  </section>
+
+  <!-- LUCKY (행운상 추첨) -->
+  <section class="panel" id="panel-lucky">
+    <div class="season-banner page-banner"><div class="sb-chars" data-tile="election"></div></div>
+    <div id="lucky-root"></div>
   </section>
 
   <!-- ELECTION (임시) -->
@@ -1459,6 +1483,7 @@
       if(state.activeTab === 'seasons' && typeof renderSeasons === 'function') renderSeasons();
       if(state.activeTab === 'election' && typeof showElection === 'function') showElection();
       if(state.activeTab === 'awards' && typeof showAwards === 'function') showAwards();
+      if(state.activeTab === 'lucky' && typeof showLucky === 'function') showLucky();
     });
   });
 
@@ -4111,13 +4136,13 @@
 
   // ================= 특별상 투표 (상마다 따로 진행) =================
   var AWARDS = [
-    { id:'fan',  name:'선풍기상', desc:'헛스윙이나 삼진을 많이 당한 것처럼 보이는 선수', prize:'GS 상품권<br>2만 원' },
-    { id:'xman', name:'X맨',     desc:'상대 팀 승리에 가장 크게 기여했다고 생각되는 선수', prize:'GS 상품권<br>2만 원' },
-    { id:'mvp',  name:'입야구상', desc:'더그아웃 최고의 응원단장 (MVP 응원상)', prize:'GS 상품권<br>2만 원' }
+    { id:'fan',  name:'기량발전상', desc:'한 해 동안 실력이 가장 많이 늘어난 회원', prize:'GS 상품권<br>3만 원' },
+    { id:'xman', name:'출석왕상', desc:'꾸준히 참석하며 동호회에 힘을 보탠 회원', prize:'GS 상품권<br>3만 원' },
+    { id:'mvp',  name:'응원단장상', desc:'더그아웃 분위기를 밝게 만들어 팀에 힘이 된 회원', prize:'GS 상품권<br>3만 원' }
   ];
   var AWARD_META_KEY = 'kbo_election_award_meta';           // {active:'fan'|'xman'|'mvp'|''}
   function awardKey(id){ return 'kbo_election_award_' + id; } // 상별 {투표자: 이름}
-  var awards = { active:'fan', revealed:[], votes:{ fan:{}, xman:{}, mvp:{} }, loaded:false, error:false, busy:false };
+  var awards = { active:'fan', revealed:[], done:[], votes:{ fan:{}, xman:{}, mvp:{} }, loaded:false, error:false, busy:false };
   var awardUI = { me:'', pick:'' };
   try{ awardUI.me = localStorage.getItem('kbo_award_me') || ''; }catch(e){}
   function awardById(id){ return AWARDS.filter(function(a){ return a.id === id; })[0]; }
@@ -4126,6 +4151,7 @@
     return Promise.all([remoteGetStrict(AWARD_META_KEY)].concat(AWARDS.map(function(a){ return remoteGetStrict(awardKey(a.id)); }))).then(function(r){
       var m = isPlainMap(r[0]) ? r[0] : {};
       awards.active = (typeof m.active === 'string') ? m.active : 'fan';
+      awards.done = Array.isArray(m.done) ? m.done.filter(function(x){ return !!awardById(x); }) : [];
       awards.revealed = Array.isArray(m.revealed) ? m.revealed.filter(function(x){ return !!awardById(x); }) : (m.shown && awardById(m.shown) ? [m.shown] : []);
       AWARDS.forEach(function(a, i){ awards.votes[a.id] = isPlainMap(r[i + 1]) ? r[i + 1] : {}; });
       awards.loaded = true; awards.error = false;
@@ -4139,7 +4165,7 @@
   function renderAwards(){
     var root = document.getElementById('awards-root'); if(!root) return;
     var isAdmin = isAdminUnlocked(), members = electionMembers(AWARD_EXCLUDED);
-    var h = '<div class="elec-head"><div><h2>웃자고 드리는 특별상 투표</h2>' +
+    var h = '<div class="elec-head"><div><h2>특별상 투표</h2>' +
       '<div class="elec-sub">특별상은 한 개씩 차례로 투표합니다. 진행 중인 상에만 투표할 수 있어요. (본인 선택 불가 · 다시 제출하면 내 투표가 변경됩니다)</div></div>' +
       '<button type="button" class="btn btn-ghost" id="aw-refresh">새로고침</button></div>';
     if(!awards.loaded){
@@ -4154,14 +4180,14 @@
       h += '<div class="aw-winner"><div class="aw-winner-title">🏆 ' + sa.name + ' 수상</div>' +
         (top.length ? '<div class="aw-winner-name">' + top.map(function(x){ return escapeHtml(x.name); }).join(' · ') + '</div>' +
           '<div class="aw-winner-sub">' + (top.length > 1 ? '공동 수상 · ' : '') + st[0].count + '표</div>' +
-          '<div class="aw-winner-prize">🎁 상품 : GS 상품권 2만 원</div>'
+          '<div class="aw-winner-prize">🎁 상품 : GS 상품권 3만 원</div>'
           : '<div class="aw-winner-sub">투표가 없어 수상자가 없습니다.</div>') + '</div>';
     });
     if(act){
       h += '<div class="aw-single"><div class="aw-card"><div class="aw-diamond"></div><div class="aw-name">' + act.name + '</div>' +
         '<div class="aw-desc">' + act.desc + '</div><div class="aw-prize">' + act.prize + '</div>' +
         personPickerHtml('aw-me', '내 이름', awardUI.me, members) +
-        '<div style="height:12px"></div>' + personPickerHtml('aw-pick', '투표할 선수', awardUI.pick, members) +
+        '<div style="height:12px"></div>' + personPickerHtml('aw-pick', '투표할 회원', awardUI.pick, members) +
         '<button type="button" class="btn" id="aw-submit" style="margin-top:6px;">' + act.name + ' 투표 제출</button>' +
 '</div></div>';
     } else {
@@ -4214,14 +4240,14 @@
         var act = awardById(awards.active), me = awardUI.me, pick = awardUI.pick;
         if(!act){ alert('진행 중인 투표가 없습니다.'); return; }
         if(!me){ alert('먼저 내 이름을 선택해 주세요.'); return; }
-        if(!pick){ alert('투표할 선수를 선택해 주세요.'); return; }
+        if(!pick){ alert('투표할 회원을 선택해 주세요.'); return; }
         if(AWARD_EXCLUDED.indexOf(me) !== -1 || AWARD_EXCLUDED.indexOf(pick) !== -1){ alert('선택할 수 없는 이름입니다.'); return; }
         if(me === pick){ alert('본인에게는 투표할 수 없습니다.'); return; }
         awardAction(function(){ return electionWrite(awardKey(act.id), me, pick).then(function(){ alert(act.name + ' 투표가 기록되었습니다.'); awardUI.pick = ''; }); });
         return;
       }
       function saveMeta(patch){
-        var m = { active:awards.active, revealed:awards.revealed.slice() };
+        var m = { active:awards.active, revealed:awards.revealed.slice(), done:awards.done.slice() };
         Object.keys(patch).forEach(function(k){ m[k] = patch[k]; });
         return awardAction(function(){ return remotePut(AWARD_META_KEY, m).then(function(ok){ if(!ok) throw new Error('put'); }); });
       }
@@ -4229,14 +4255,14 @@
         if(!ensureAdmin()) return;
         var id = btn.getAttribute('data-awopen'), a = awardById(id);
         if(!confirm(a.name + ' 투표를 여시겠어요? (진행 중인 다른 상은 닫히고, 이 상의 수상자 공개는 취소됩니다)')) return;
-        saveMeta({ active:id, revealed:awards.revealed.filter(function(x){ return x !== id; }) });
+        saveMeta({ active:id, revealed:awards.revealed.filter(function(x){ return x !== id; }), done:awards.done.filter(function(x){ return x !== id; }) });
         return;
       }
       if(btn.hasAttribute('data-awclose')){
         if(!ensureAdmin()) return;
         var cid = btn.getAttribute('data-awclose'), ca = awardById(cid);
         if(!confirm(ca.name + ' 투표를 종료하고 수상자를 화면에 크게 공개할까요?')) return;
-        saveMeta({ active:(awards.active === cid ? '' : awards.active), revealed:[cid] });   // 수상자 화면은 한 번에 한 상만 표시
+        saveMeta({ active:(awards.active === cid ? '' : awards.active), revealed:[cid], done:awards.done.filter(function(x){ return x !== cid; }).concat([cid]) });   // 수상자 화면은 한 번에 한 상만 표시
         return;
       }
       if(btn.hasAttribute('data-awhide')){
@@ -4249,7 +4275,9 @@
         if(!ensureAdmin()) return;
         var rid = btn.getAttribute('data-awreset'), ra = awardById(rid);
         if(!confirm(ra.name + ' 투표 기록을 모두 삭제할까요?')) return;
-        awardAction(function(){ return remotePut(awardKey(rid), {}).then(function(ok){ if(!ok) throw new Error('put'); }); });
+        awardAction(function(){ return remotePut(awardKey(rid), {}).then(function(ok){ if(!ok) throw new Error('put'); })
+          .then(function(){ return remotePut(AWARD_META_KEY, { active:awards.active, revealed:awards.revealed.filter(function(x){ return x !== rid; }), done:awards.done.filter(function(x){ return x !== rid; }) }); })
+          .then(function(ok){ if(!ok) throw new Error('put'); }); });
       }
     });
   })();
@@ -4257,9 +4285,118 @@
   setInterval(function(){
     if(state.activeTab !== 'awards' || awards.busy) return;
     var a = document.activeElement; if(a && /^aw-/.test(a.id || '')) return;
-    var before = JSON.stringify([awards.active, awards.revealed, awards.votes]);
-    awardsLoad().then(function(){ if(before !== JSON.stringify([awards.active, awards.revealed, awards.votes])) renderAwards(); });
+    var before = JSON.stringify([awards.active, awards.revealed, awards.done, awards.votes]);
+    awardsLoad().then(function(){ if(before !== JSON.stringify([awards.active, awards.revealed, awards.done, awards.votes])) renderAwards(); });
   }, 15000);
+
+  // ================= 행운상 추첨 =================
+  var LUCKY_KEY = 'kbo_election_lucky';          // {l1:{draws:[이름...], win:'이름'}, l2:{...}}
+  var LUCKY_POOL = ['구형석', '양준영', '이창철', '정재학', '최승욱', '김주은', '김문현', '안창훈', '이태환', '전현영'];
+  var LUCKY_ROUNDS = 3;                           // 선택 버튼을 이 횟수만큼 누르면 마지막 사람이 당첨
+  var LUCKY_PRIZES = [ { id:'l1', name:'행운상 1' }, { id:'l2', name:'행운상 2' } ];
+  var lucky = { state:{ l1:{ draws:[], win:'' }, l2:{ draws:[], win:'' } }, loaded:false, error:false, busy:false };
+
+  function luckyLoad(){
+    return Promise.all([remoteGetStrict(LUCKY_KEY), awardsLoad()]).then(function(r){
+      var s = isPlainMap(r[0]) ? r[0] : {};
+      LUCKY_PRIZES.forEach(function(pz){
+        var x = isPlainMap(s[pz.id]) ? s[pz.id] : {};
+        lucky.state[pz.id] = { draws:Array.isArray(x.draws) ? x.draws : [], win:typeof x.win === 'string' ? x.win : '' };
+      });
+      lucky.loaded = true; lucky.error = !!awards.error;
+    }).catch(function(){ lucky.error = true; });
+  }
+  // 투표가 끝난(종료한) 특별상의 수상자 (동점이면 모두)
+  function awardWinners(){
+    var out = [];
+    AWARDS.forEach(function(a){
+      if(awards.done.indexOf(a.id) === -1) return;
+      var t = electionTally(awards.votes[a.id] || {});
+      t.filter(function(x){ return t.length && x.count === t[0].count; }).forEach(function(x){ out.push(x.name); });
+    });
+    return out;
+  }
+  function luckyRemaining(){
+    var ex = awardWinners();
+    LUCKY_PRIZES.forEach(function(pz){ if(lucky.state[pz.id].win) ex.push(lucky.state[pz.id].win); });
+    return LUCKY_POOL.filter(function(n){ return ex.indexOf(n) === -1; });
+  }
+  function randInt(n){
+    if(window.crypto && crypto.getRandomValues){ var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+    return Math.floor(Math.random() * n);
+  }
+  function renderLucky(){
+    var root = document.getElementById('lucky-root'); if(!root) return;
+    var isAdmin = isAdminUnlocked();
+    var h = '<div class="elec-head"><div><h2>행운상 추첨</h2><div class="elec-sub">번호표 추첨 · GS 상품권 3만 원 × 2명 (특별상 수상자는 추첨에서 제외됩니다)</div></div>' +
+      '<button type="button" class="btn btn-ghost" id="lk-refresh">새로고침</button></div>';
+    if(!isAdmin){
+      root.innerHTML = h + '<div class="elec-card" style="text-align:center;">행운상 추첨은 관리자 화면에서 진행됩니다.</div>'; return;
+    }
+    if(!lucky.loaded){
+      root.innerHTML = h + '<div class="elec-card">' + (lucky.error ? '서버에 연결하지 못했습니다. 잠시 후 새로고침을 눌러주세요.' : '불러오는 중…') + '</div>'; return;
+    }
+    if(lucky.error) h += '<div class="elec-warn">서버 연결이 불안정합니다. 최신 상태가 아닐 수 있어요.</div>';
+    var sw = awardWinners(), rem = luckyRemaining();
+    var pending = AWARDS.filter(function(a){ return awards.done.indexOf(a.id) === -1; }).map(function(a){ return a.name; });
+    h += '<div class="elec-card"><h3>추첨 대상 (' + rem.length + '명)</h3><div class="lk-pool">' +
+      LUCKY_POOL.map(function(n){
+        var out = sw.indexOf(n) !== -1 || LUCKY_PRIZES.some(function(pz){ return lucky.state[pz.id].win === n; });
+        return '<span class="lk-chip' + (out ? ' out' : '') + '">' + escapeHtml(n) + '</span>';
+      }).join('') + '</div>' +
+      '<div class="elec-help" style="margin-top:10px;">' + (sw.length ? '특별상 수상으로 제외: ' + sw.map(escapeHtml).join(', ') : '아직 종료된 특별상이 없습니다.') +
+      (pending.length ? '<br><span style="color:#b3541e;">※ 아직 종료하지 않은 특별상: ' + pending.join(', ') + ' (모두 종료한 뒤 추첨하면 제외 명단이 확정됩니다)</span>' : '') + '</div></div>';
+    h += '<div class="lk-grid">' + LUCKY_PRIZES.map(function(pz, idx){
+      var st = lucky.state[pz.id], n = st.draws.length, done = !!st.win;
+      var prevDone = idx === 0 || !!lucky.state[LUCKY_PRIZES[idx - 1].id].win;
+      var stage;
+      if(done) stage = '<div class="lk-draw-no">' + LUCKY_ROUNDS + '번째 선택</div><div class="lk-draw-name win">' + escapeHtml(st.win) + '</div><div class="lk-win-tag">🎉 ' + pz.name + ' 당첨!</div>';
+      else if(n) stage = '<div class="lk-draw-no">' + n + '번째 선택</div><div class="lk-draw-name">' + escapeHtml(st.draws[n - 1]) + '</div>';
+      else stage = '<div class="lk-sub" style="margin:0;">선택 버튼을 누르세요</div>';
+      var prev = (n && !done) || (done && n > 1) ? '<div class="lk-prev">' + st.draws.slice(0, done ? n - 1 : n - 1).map(function(x, i){ return (i + 1) + '번째 ' + escapeHtml(x); }).join(' · ') + '</div>' : '';
+      var btn = done ? '<button type="button" class="btn btn-ghost" data-lkreset="' + pz.id + '">' + pz.name + ' 다시 추첨</button>'
+        : (prevDone ? '<button type="button" class="btn" data-lkdraw="' + pz.id + '">선택 (' + (n + 1) + '/' + LUCKY_ROUNDS + ')</button>'
+                    : '<button type="button" class="btn btn-ghost" disabled>' + LUCKY_PRIZES[idx - 1].name + ' 추첨 후 진행</button>');
+      return '<div class="lk-card"><div class="lk-diamond"></div><div class="lk-name">' + pz.name + '</div><div class="lk-sub">번호표 추첨</div>' +
+        '<div class="lk-prize">GS 상품권<br>3만 원</div><div class="lk-stage">' + stage + '</div>' + btn + prev + '</div>';
+    }).join('') + '</div>';
+    root.innerHTML = h;
+  }
+  function luckySave(){
+    return remotePut(LUCKY_KEY, lucky.state).then(function(ok){ if(!ok) throw new Error('put'); });
+  }
+  (function wireLucky(){
+    var root = document.getElementById('lucky-root'); if(!root) return;
+    root.addEventListener('click', function(e){
+      var btn = e.target.closest('button'); if(!btn || btn.disabled) return;
+      if(btn.id === 'lk-refresh'){ luckyLoad().then(renderLucky); return; }
+      if(btn.hasAttribute('data-lkdraw')){
+        if(!ensureAdmin() || lucky.busy) return;
+        var id = btn.getAttribute('data-lkdraw'), st = lucky.state[id];
+        if(st.win) return;
+        // 이번 회차에서 이미 나온 사람은 제외하고 남은 사람 중에서 뽑기
+        var cand = luckyRemaining().filter(function(nm){ return st.draws.indexOf(nm) === -1; });
+        var rounds = Math.min(LUCKY_ROUNDS, luckyRemaining().length);
+        if(!cand.length){ alert('추첨할 대상이 없습니다.'); return; }
+        var pick = cand[randInt(cand.length)];
+        st.draws.push(pick);
+        if(st.draws.length >= rounds) st.win = pick;
+        lucky.busy = true; renderLucky();
+        luckySave().catch(function(){ alert('서버 저장에 실패했습니다. 인터넷 연결을 확인해 주세요. (화면은 유지되지만 다른 기기에는 반영되지 않았습니다)'); })
+          .then(function(){ lucky.busy = false; });
+        return;
+      }
+      if(btn.hasAttribute('data-lkreset')){
+        if(!ensureAdmin() || lucky.busy) return;
+        var rid = btn.getAttribute('data-lkreset'), idx = LUCKY_PRIZES.map(function(x){ return x.id; }).indexOf(rid);
+        if(!confirm(LUCKY_PRIZES[idx].name + '을(를) 다시 추첨할까요? (이후 행운상 결과도 함께 초기화됩니다)')) return;
+        for(var i = idx; i < LUCKY_PRIZES.length; i++) lucky.state[LUCKY_PRIZES[i].id] = { draws:[], win:'' };
+        lucky.busy = true; renderLucky();
+        luckySave().catch(function(){ alert('서버 저장에 실패했습니다.'); }).then(function(){ lucky.busy = false; });
+      }
+    });
+  })();
+  function showLucky(){ renderLucky(); luckyLoad().then(renderLucky); }
 
   // ---------- INIT ----------
   Object.keys(SCHEMA).forEach(renderTable);
