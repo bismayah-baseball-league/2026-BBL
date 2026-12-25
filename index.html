@@ -547,8 +547,14 @@
   .lk-stage{min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; margin-bottom:12px;}
   .lk-draw-no{font-size:15px; font-weight:700; color:#5b6572; margin-bottom:6px;}
   .lk-draw-name{font-size:54px; font-weight:900; color:#1b3a5e; line-height:1.15; word-break:keep-all;}
-  .lk-draw-name.win{color:#c00000; font-size:64px;}
+  .lk-draw-name.win{color:#1a56db; font-size:64px;}
   .lk-win-tag{margin-top:8px; font-size:20px; font-weight:800; color:#c00000;}
+  .lk-btnrow{display:flex; gap:10px;}
+  .lk-btnrow .btn{flex:1;}
+  .lk-btnrow .lk-confirm{background:#1a56db; border-color:#1a56db; color:#fff; flex:0 0 36%;}
+  .lk-rounds{display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:14px; font-size:13px; color:#5b6572; flex-wrap:wrap;}
+  .lk-r{padding:7px 18px; border-radius:999px; border:1px solid #1b3a5e; background:#fff; color:#1b3a5e; font-weight:800; font-size:15px; cursor:pointer;}
+  .lk-r.on{background:#1b3a5e; color:#fff;}
   .lk-prev{font-size:13px; color:#7b8490; margin-top:10px;}
   .lk-card .btn{width:100%; font-size:18px; padding:14px;}
   @media (max-width:800px){ .lk-draw-name{font-size:40px;} .lk-draw-name.win{font-size:48px;} }
@@ -4292,17 +4298,18 @@
   // ================= 행운상 추첨 =================
   var LUCKY_KEY = 'kbo_election_lucky';          // {l1:{draws:[이름...], win:'이름'}, l2:{...}}
   var LUCKY_POOL = ['구형석', '양준영', '이창철', '정재학', '최승욱', '김주은', '김문현', '안창훈', '이태환', '전현영'];
-  var LUCKY_ROUNDS = 3;                           // 선택 버튼을 이 횟수만큼 누르면 마지막 사람이 당첨
+  var LUCKY_ROUNDS = 3;                           // 기본 선택 횟수 (화면에서 2·3·4번 중 선택)
   var LUCKY_PRIZES = [ { id:'l1', name:'행운상 1' }, { id:'l2', name:'행운상 2' } ];
-  var lucky = { state:{ l1:{ draws:[], win:'' }, l2:{ draws:[], win:'' } }, loaded:false, error:false, busy:false };
+  var lucky = { state:{ l1:{ draws:[], win:'', rounds:3 }, l2:{ draws:[], win:'', rounds:3 } }, seen:[], loaded:false, error:false, busy:false };
 
   function luckyLoad(){
     return Promise.all([remoteGetStrict(LUCKY_KEY), awardsLoad()]).then(function(r){
       var s = isPlainMap(r[0]) ? r[0] : {};
       LUCKY_PRIZES.forEach(function(pz){
         var x = isPlainMap(s[pz.id]) ? s[pz.id] : {};
-        lucky.state[pz.id] = { draws:Array.isArray(x.draws) ? x.draws : [], win:typeof x.win === 'string' ? x.win : '' };
+        lucky.state[pz.id] = { draws:Array.isArray(x.draws) ? x.draws : [], win:typeof x.win === 'string' ? x.win : '', rounds:(x.rounds >= 2 && x.rounds <= 4) ? x.rounds : LUCKY_ROUNDS };
       });
+      lucky.seen = Array.isArray(s.seen) ? s.seen : [];
       lucky.loaded = true; lucky.error = !!awards.error;
     }).catch(function(){ lucky.error = true; });
   }
@@ -4339,48 +4346,72 @@
     if(lucky.error) h += '<div class="elec-warn">서버 연결이 불안정합니다. 최신 상태가 아닐 수 있어요.</div>';
     var sw = awardWinners(), rem = luckyRemaining();
     var pending = AWARDS.filter(function(a){ return awards.done.indexOf(a.id) === -1; }).map(function(a){ return a.name; });
-    h += '<div class="elec-card"><h3>추첨 대상 (' + rem.length + '명)</h3><div class="lk-pool">' +
-      LUCKY_POOL.map(function(n){
-        var out = sw.indexOf(n) !== -1 || LUCKY_PRIZES.some(function(pz){ return lucky.state[pz.id].win === n; });
-        return '<span class="lk-chip' + (out ? ' out' : '') + '">' + escapeHtml(n) + '</span>';
-      }).join('') + '</div>' +
-      '<div class="elec-help" style="margin-top:10px;">' + (sw.length ? '특별상 수상으로 제외: ' + sw.map(escapeHtml).join(', ') : '아직 종료된 특별상이 없습니다.') +
-      (pending.length ? '<br><span style="color:#b3541e;">※ 아직 종료하지 않은 특별상: ' + pending.join(', ') + ' (모두 종료한 뒤 추첨하면 제외 명단이 확정됩니다)</span>' : '') + '</div></div>';
+    if(pending.length) h += '<div class="elec-warn">※ 아직 종료하지 않은 특별상: ' + pending.join(', ') + ' — 모두 종료한 뒤 추첨해야 특별상 수상자가 추첨에서 제외됩니다.</div>';
     h += '<div class="lk-grid">' + LUCKY_PRIZES.map(function(pz, idx){
       var st = lucky.state[pz.id], n = st.draws.length, done = !!st.win;
       var prevDone = idx === 0 || !!lucky.state[LUCKY_PRIZES[idx - 1].id].win;
       var stage;
-      if(done) stage = '<div class="lk-draw-no">' + LUCKY_ROUNDS + '번째 선택</div><div class="lk-draw-name win">' + escapeHtml(st.win) + '</div><div class="lk-win-tag">🎉 ' + pz.name + ' 당첨!</div>';
-      else if(n) stage = '<div class="lk-draw-no">' + n + '번째 선택</div><div class="lk-draw-name">' + escapeHtml(st.draws[n - 1]) + '</div>';
+      if(done) stage = '<div class="lk-draw-no">' + n + '번째 선택</div><div class="lk-draw-name win">' + escapeHtml(st.win) + '</div><div class="lk-win-tag">🎉 ' + pz.name + ' 당첨!</div>';
+      else if(n) stage = '<div class="lk-draw-no">' + n + '번째 선택</div><div class="lk-draw-name">' + escapeHtml(st.draws[n - 1]) + '</div><div class="lk-sub" style="margin:8px 0 0;">이 사람으로 하려면 [확정], 아니면 [다음 선택]</div>';
       else stage = '<div class="lk-sub" style="margin:0;">선택 버튼을 누르세요</div>';
       var prev = (n && !done) || (done && n > 1) ? '<div class="lk-prev">' + st.draws.slice(0, done ? n - 1 : n - 1).map(function(x, i){ return (i + 1) + '번째 ' + escapeHtml(x); }).join(' · ') + '</div>' : '';
       var btn = done ? '<button type="button" class="btn btn-ghost" data-lkreset="' + pz.id + '">' + pz.name + ' 다시 추첨</button>'
-        : (prevDone ? '<button type="button" class="btn" data-lkdraw="' + pz.id + '">선택 (' + (n + 1) + '/' + LUCKY_ROUNDS + ')</button>'
+        : (prevDone ? '<div class="lk-btnrow"><button type="button" class="btn" data-lkdraw="' + pz.id + '">' + (n ? '다음 선택 (' + (n + 1) + '번째)' : '선택') + '</button>' +
+                      (n ? '<button type="button" class="btn lk-confirm" data-lkconfirm="' + pz.id + '">확정</button>' : '') + '</div>'
                     : '<button type="button" class="btn btn-ghost" disabled>' + LUCKY_PRIZES[idx - 1].name + ' 추첨 후 진행</button>');
       return '<div class="lk-card"><div class="lk-diamond"></div><div class="lk-name">' + pz.name + '</div><div class="lk-sub">번호표 추첨</div>' +
         '<div class="lk-prize">GS 상품권<br>3만 원</div><div class="lk-stage">' + stage + '</div>' + btn + prev + '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+      '<div class="elec-reset"><button type="button" class="btn btn-ghost" id="lk-reset-all">행운상 전체 초기화 (처음부터 다시)</button> <button type="button" class="btn btn-ghost" id="lk-clear-seen">나온 사람 기록 지우기</button>' +
+      '<div class="elec-help">전체 초기화를 해도 "이미 나온 사람" 기록은 남아, 다시 추첨할 때 아직 안 나온 사람이 먼저 나옵니다.</div></div>';
     root.innerHTML = h;
   }
   function luckySave(){
-    return remotePut(LUCKY_KEY, lucky.state).then(function(ok){ if(!ok) throw new Error('put'); });
+    var payload = { l1:lucky.state.l1, l2:lucky.state.l2, seen:lucky.seen };
+    return remotePut(LUCKY_KEY, payload).then(function(ok){ if(!ok) throw new Error('put'); });
   }
   (function wireLucky(){
     var root = document.getElementById('lucky-root'); if(!root) return;
     root.addEventListener('click', function(e){
       var btn = e.target.closest('button'); if(!btn || btn.disabled) return;
       if(btn.id === 'lk-refresh'){ luckyLoad().then(renderLucky); return; }
+      if(btn.id === 'lk-reset-all'){
+        if(!ensureAdmin() || lucky.busy) return;
+        if(!confirm('행운상 추첨 결과를 모두 지우고 처음부터 다시 할까요?')) return;
+        LUCKY_PRIZES.forEach(function(pz){ lucky.state[pz.id] = { draws:[], win:'', rounds:lucky.state[pz.id].rounds }; });
+        lucky.busy = true; renderLucky();
+        luckySave().catch(function(){ alert('서버 저장에 실패했습니다.'); }).then(function(){ lucky.busy = false; });
+        return;
+      }
+      if(btn.hasAttribute('data-lkconfirm')){
+        if(!ensureAdmin() || lucky.busy) return;
+        var cs = lucky.state[btn.getAttribute('data-lkconfirm')];
+        if(!cs || cs.win || !cs.draws.length) return;
+        cs.win = cs.draws[cs.draws.length - 1];
+        lucky.busy = true; renderLucky();
+        luckySave().catch(function(){ alert('서버 저장에 실패했습니다. 인터넷 연결을 확인해 주세요.'); }).then(function(){ lucky.busy = false; });
+        return;
+      }
+      if(btn.id === 'lk-clear-seen'){
+        if(!ensureAdmin() || lucky.busy) return;
+        if(!confirm('"이미 나온 사람" 기록을 지울까요? 지우면 모든 사람이 다시 같은 확률로 나옵니다.')) return;
+        lucky.seen = []; lucky.busy = true; renderLucky();
+        luckySave().catch(function(){ alert('서버 저장에 실패했습니다.'); }).then(function(){ lucky.busy = false; });
+        return;
+      }
       if(btn.hasAttribute('data-lkdraw')){
         if(!ensureAdmin() || lucky.busy) return;
         var id = btn.getAttribute('data-lkdraw'), st = lucky.state[id];
         if(st.win) return;
         // 이번 회차에서 이미 나온 사람은 제외하고 남은 사람 중에서 뽑기
         var cand = luckyRemaining().filter(function(nm){ return st.draws.indexOf(nm) === -1; });
-        var rounds = Math.min(LUCKY_ROUNDS, luckyRemaining().length);
-        if(!cand.length){ alert('추첨할 대상이 없습니다.'); return; }
-        var pick = cand[randInt(cand.length)];
+        if(!cand.length){ alert(st.draws.length ? '더 뽑을 사람이 없습니다. 마지막에 나온 사람으로 [확정]해 주세요.' : '추첨할 대상이 없습니다.'); return; }
+        // 지금까지 한 번이라도 나온 사람은 뒤로 미루고, 아직 안 나온 사람 중에서 먼저 뽑는다
+        var fresh = cand.filter(function(nm){ return lucky.seen.indexOf(nm) === -1; });
+        if(!fresh.length){ lucky.seen = st.draws.slice(); fresh = cand.filter(function(nm){ return lucky.seen.indexOf(nm) === -1; }); }
+        var pick = fresh[randInt(fresh.length)];
+        lucky.seen.push(pick);
         st.draws.push(pick);
-        if(st.draws.length >= rounds) st.win = pick;
         lucky.busy = true; renderLucky();
         luckySave().catch(function(){ alert('서버 저장에 실패했습니다. 인터넷 연결을 확인해 주세요. (화면은 유지되지만 다른 기기에는 반영되지 않았습니다)'); })
           .then(function(){ lucky.busy = false; });
@@ -4390,7 +4421,7 @@
         if(!ensureAdmin() || lucky.busy) return;
         var rid = btn.getAttribute('data-lkreset'), idx = LUCKY_PRIZES.map(function(x){ return x.id; }).indexOf(rid);
         if(!confirm(LUCKY_PRIZES[idx].name + '을(를) 다시 추첨할까요? (이후 행운상 결과도 함께 초기화됩니다)')) return;
-        for(var i = idx; i < LUCKY_PRIZES.length; i++) lucky.state[LUCKY_PRIZES[i].id] = { draws:[], win:'' };
+        for(var i = idx; i < LUCKY_PRIZES.length; i++) lucky.state[LUCKY_PRIZES[i].id] = { draws:[], win:'', rounds:lucky.state[LUCKY_PRIZES[i].id].rounds };
         lucky.busy = true; renderLucky();
         luckySave().catch(function(){ alert('서버 저장에 실패했습니다.'); }).then(function(){ lucky.busy = false; });
       }
