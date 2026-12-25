@@ -4335,7 +4335,7 @@
   function renderLucky(){
     var root = document.getElementById('lucky-root'); if(!root) return;
     var isAdmin = isAdminUnlocked();
-    var h = '<div class="elec-head"><div><h2>행운상 추첨</h2><div class="elec-sub">번호표 추첨 · GS 상품권 3만 원 × 2명 (특별상 수상자는 추첨에서 제외됩니다)</div></div>' +
+    var h = '<div class="elec-head"><div><h2>행운상 추첨</h2></div>' +
       '<button type="button" class="btn btn-ghost" id="lk-refresh">새로고침</button></div>';
     if(!isAdmin){
       root.innerHTML = h + '<div class="elec-card" style="text-align:center;">행운상 추첨은 관리자 화면에서 진행됩니다.</div>'; return;
@@ -4346,7 +4346,6 @@
     if(lucky.error) h += '<div class="elec-warn">서버 연결이 불안정합니다. 최신 상태가 아닐 수 있어요.</div>';
     var sw = awardWinners(), rem = luckyRemaining();
     var pending = AWARDS.filter(function(a){ return awards.done.indexOf(a.id) === -1; }).map(function(a){ return a.name; });
-    if(pending.length) h += '<div class="elec-warn">※ 아직 종료하지 않은 특별상: ' + pending.join(', ') + ' — 모두 종료한 뒤 추첨해야 특별상 수상자가 추첨에서 제외됩니다.</div>';
     h += '<div class="lk-grid">' + LUCKY_PRIZES.map(function(pz, idx){
       var st = lucky.state[pz.id], n = st.draws.length, done = !!st.win;
       var prevDone = idx === 0 || !!lucky.state[LUCKY_PRIZES[idx - 1].id].win;
@@ -4354,7 +4353,7 @@
       if(done) stage = '<div class="lk-draw-no">' + n + '번째 선택</div><div class="lk-draw-name win">' + escapeHtml(st.win) + '</div><div class="lk-win-tag">🎉 ' + pz.name + ' 당첨!</div>';
       else if(n) stage = '<div class="lk-draw-no">' + n + '번째 선택</div><div class="lk-draw-name">' + escapeHtml(st.draws[n - 1]) + '</div><div class="lk-sub" style="margin:8px 0 0;">이 사람으로 하려면 [확정], 아니면 [다음 선택]</div>';
       else stage = '<div class="lk-sub" style="margin:0;">선택 버튼을 누르세요</div>';
-      var prev = (n && !done) || (done && n > 1) ? '<div class="lk-prev">' + st.draws.slice(0, done ? n - 1 : n - 1).map(function(x, i){ return (i + 1) + '번째 ' + escapeHtml(x); }).join(' · ') + '</div>' : '';
+      var prev = '';   // 앞서 나온 사람 이름은 화면에 표시하지 않음
       var btn = done ? '<button type="button" class="btn btn-ghost" data-lkreset="' + pz.id + '">' + pz.name + ' 다시 추첨</button>'
         : (prevDone ? '<div class="lk-btnrow"><button type="button" class="btn" data-lkdraw="' + pz.id + '">' + (n ? '다음 선택 (' + (n + 1) + '번째)' : '선택') + '</button>' +
                       (n ? '<button type="button" class="btn lk-confirm" data-lkconfirm="' + pz.id + '">확정</button>' : '') + '</div>'
